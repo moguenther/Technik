@@ -10,3 +10,5 @@
   - Speicher läuft über die Absicherung in `js/env.js`
   - die Synchronisierung braucht https und meldet das, statt abzustürzen
 - `config.local.js` enthält den privaten KI-Schlüssel: nie committen und nie in die Einzeldatei einbauen.
+- Website: https://moguenther.github.io/Technik/ (GitHub Pages, Repository moguenther/Technik, Branch main).
+  Wenn eine Änderung fertig und getestet ist: committen und `git push` ausführen. Die Website ist etwa eine Minute später aktuell.
