@@ -1,0 +1,177 @@
+// Klara – Feste Daten: Haltbarkeiten, Rezepte, Allergene, Kategorien
+
+/* =========================================================
+   1. Daten
+   ========================================================= */
+const SHELF = { // Name: [typische Haltbarkeit in Tagen, Icon]
+  milch: [4, '🥛'], joghurt: [10, '🥣'], quark: [8, '🥣'], frischkäse: [6, '🧀'], feta: [4, '🧀'], mozzarella: [5, '🧀'],
+  parmesan: [30, '🧀'], käse: [14, '🧀'], butter: [21, '🧈'], sahne: [5, '🥛'], hähnchen: [2, '🍗'], hackfleisch: [1, '🥩'],
+  steak: [3, '🥩'], fleisch: [2, '🥩'], lachs: [2, '🐟'], fisch: [2, '🐟'], eier: [18, '🥚'], cherrytomaten: [6, '🍅'],
+  tomaten: [6, '🍅'], zucchini: [6, '🥒'], paprika: [7, '🫑'], gurke: [5, '🥒'], spinat: [3, '🥬'], feldsalat: [3, '🥗'],
+  salat: [4, '🥗'], karotten: [14, '🥕'], kartoffeln: [25, '🥔'], zwiebeln: [25, '🧅'], knoblauch: [30, '🧄'],
+  pilze: [4, '🍄'], champignons: [4, '🍄'], beeren: [2, '🫐'], äpfel: [21, '🍎'], apfel: [21, '🍎'], bananen: [5, '🍌'],
+  avocado: [4, '🥑'], zitrone: [14, '🍋'], kürbis: [20, '🎃'], tofu: [10, '🧊'], kichererbsen: [365, '🥫'], linsen: [365, '🫘'],
+  bohnen: [365, '🥫'], nudeln: [365, '🍝'], reis: [365, '🍚'], haferflocken: [180, '🥣'], mehl: [180, '🌾'], brot: [4, '🍞']
+};
+
+// Durchschnittspreise für die Statistik: [€ pro kg bzw. Liter, Gramm pro Stück/Packung]
+// Grobe Werte aus deutschen Supermärkten – reichen für eine Schätzung, keine exakte Abrechnung.
+const PRICES = {
+  feta: [10, 200], mozzarella: [8, 125], parmesan: [25, 100], frischkäse: [8, 200], käse: [12, 200], milch: [1.1, 1000],
+  haferdrink: [1.9, 1000], joghurt: [2.5, 500], quark: [3, 250], sahne: [4.5, 200], butter: [9, 250],
+  eier: [5, 60], hähnchen: [10, 300], hackfleisch: [9, 400], steak: [25, 250], fleisch: [12, 300], lachs: [25, 250], fisch: [18, 250],
+  cherrytomaten: [5, 250], tomaten: [3.5, 100], zucchini: [2.5, 300], paprika: [4, 180], gurke: [2, 400], spinat: [8, 200],
+  feldsalat: [15, 100], salat: [5, 300], karotten: [1.5, 100], kartoffeln: [1.5, 150], zwiebeln: [1.5, 100], knoblauch: [8, 50],
+  champignons: [5, 250], pilze: [6, 250], beeren: [10, 250], äpfel: [2.5, 180], apfel: [2.5, 180], bananen: [1.8, 120],
+  avocado: [6, 200], zitrone: [3, 100], kürbis: [2.5, 1000], tofu: [8, 200], brot: [4, 750], kichererbsen: [3, 400],
+  linsen: [4, 500], bohnen: [3, 400], nudeln: [2, 500], reis: [2.5, 500], haferflocken: [1.5, 500], mehl: [1, 1000]
+};
+const PRICE_DEFAULT = [5, 150];
+
+const MARKETS = ['REWE', 'EDEKA', 'ALDI', 'LIDL', 'Kaufland', 'Penny', 'Netto', 'Alnatura'];
+
+// Beispieldaten: echte Wochenangebote gibt es nicht über eine offene Schnittstelle
+const OFFERS = [
+  { name: 'Zucchini', market: 'REWE', discount: '−35 %', price: '0,89 € / kg' },
+  { name: 'Hähnchenbrustfilet', market: 'EDEKA', discount: '−28 %', price: '3,99 € / 500 g' },
+  { name: 'Cherrytomaten', market: 'ALDI', discount: '−40 %', price: '0,99 € / 250 g' },
+  { name: 'Feta', market: 'REWE', discount: '−25 %', price: '1,49 € / 150 g' },
+  { name: 'Kichererbsen (Dose)', market: 'LIDL', discount: '−20 %', price: '0,69 € / 400 g' },
+  { name: 'Lachsfilet', market: 'EDEKA', discount: '−30 %', price: '4,49 € / 300 g' },
+  { name: 'Champignons', market: 'Kaufland', discount: '−30 %', price: '1,29 € / 400 g' },
+  { name: 'Rote Linsen', market: 'Alnatura', discount: '−15 %', price: '1,99 € / 500 g' }
+];
+
+// Grundvorrat: zählt nie als fehlende Zutat
+const PANTRY = ['wasser', 'öl', 'salz', 'pfeffer', 'oregano', 'gewürz', 'brühe', 'essig', 'zucker', 'zimt', 'knoblauch', 'zwiebel', 'nudeln'];
+
+const DIETS = ['vegan', 'vegetarisch', 'pescetarisch', 'omnivor']; // von streng nach offen
+const DIET_LABEL = { vegan: 'Vegan', vegetarisch: 'Vegetarisch', pescetarisch: 'Pescetarisch', omnivor: 'Alles' };
+const MOODS = { leicht: 'Leicht', herzhaft: 'Herzhaft', suess: 'Süß' };
+const MOOD_ICON = { leicht: '🥗', herzhaft: '🍲', suess: '🥞' };
+const RATING = { 1: '😕', 2: '😐', 3: '🙂', 4: '😋', 5: '🤩' };
+
+// Ernährung & Allergene werden aus den Zutatennamen abgeleitet
+const PLANT_BASED = ['kokosmilch', 'hafermilch', 'haferdrink', 'sojamilch', 'mandelmilch', 'reismilch', 'erdnussbutter', 'sojajoghurt'];
+const MEAT = ['hähnchen', 'hühnchen', 'huhn', 'rind', 'schwein', 'hackfleisch', 'speck', 'schinken', 'wurst', 'salami', 'lamm', 'pute', 'bacon', 'steak'];
+const FISH = ['lachs', 'thunfisch', 'fisch', 'garnele', 'shrimp', 'forelle', 'kabeljau'];
+const ANIMAL = ['milch', 'käse', 'feta', 'mozzarella', 'parmesan', 'sahne', 'butter', 'joghurt', 'quark', 'eier', 'honig'];
+const ALLERGIES = {
+  laktose:  { label: 'Laktose',  words: ['milch', 'käse', 'feta', 'mozzarella', 'parmesan', 'sahne', 'butter', 'joghurt', 'quark', 'schmand'] },
+  gluten:   { label: 'Gluten',   words: ['nudel', 'pasta', 'spaghetti', 'mehl', 'brot', 'brötchen', 'tortilla', 'wrap', 'couscous', 'bulgur', 'weizen', 'dinkel'] },
+  nuesse:   { label: 'Nüsse',    words: ['nuss', 'nüsse', 'mandel', 'cashew', 'pistazie'] },
+  soja:     { label: 'Soja',     words: ['soja', 'tofu', 'edamame', 'tempeh', 'miso'] },
+  fruktose: { label: 'Fruktose', words: ['apfel', 'äpfel', 'birne', 'honig', 'mango', 'agave', 'trauben', 'banane'] },
+  histamin: { label: 'Histamin', words: ['tomate', 'spinat', 'käse', 'parmesan', 'wein', 'essig', 'salami', 'thunfisch', 'sauerkraut', 'avocado'] }
+};
+
+const SHOP_CATS = [
+  ['Obst & Gemüse', 'apfel äpfel banane zitrone orange beere avocado tomate gurke zucchini spinat salat paprika karotte möhre kartoffel zwiebel knoblauch pilz champignon kürbis ingwer lauch brokkoli kohl kräuter basilikum petersilie mais'],
+  ['Kühlregal', 'milch haferdrink joghurt quark sahne butter käse feta mozzarella parmesan eier tofu hummus'],
+  ['Fleisch & Fisch', 'hähnchen huhn fleisch rind hack steak schwein wurst schinken speck lachs fisch thunfisch garnele'],
+  ['Vorrat', 'nudel pasta spaghetti reis mehl hafer müsli linsen kichererbsen bohnen couscous quinoa tortilla wrap kokos brühe passierte'],
+  ['Gewürze & Öle', 'öl essig salz pfeffer zimt curry sojasauce senf ketchup pesto honig'],
+  ['Brot & Snacks', 'brot brötchen toast baguette nüsse mandel chips schokolade keks'],
+  ['Getränke', 'wasser saft tee kaffee limo cola bier wein']
+].map(([name, words]) => [name, words.split(' ')]);
+
+const IMG = id => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=800&q=80`;
+
+const RECIPES = [
+  { id: 'r1', title: 'Zucchini-Feta-Pfanne mit Cherrytomaten', desc: 'Angebratener Feta, geschmorte Tomaten und frischer Knoblauch.',
+    time: 15, mood: 'herzhaft', kcal: 380, price: '1,95 €', img: '1540420773420-3366772f4999',
+    ing: [['Zucchini', '1 mittelgroße'], ['Feta', '150 g'], ['Cherrytomaten', '200 g'], ['Knoblauch', '2 Zehen'], ['Olivenöl & Oregano', '2 EL']],
+    steps: ['Zucchini in Scheiben schneiden, Knoblauch fein hacken.', 'Zucchini in Olivenöl 4–5 Min. scharf anbraten.',
+      'Tomaten halbieren und mitbraten, bis sie aufplatzen.', 'Feta darüberbröckeln, mit Oregano, Salz und Pfeffer würzen, 2 Min. schmelzen lassen.'] },
+  { id: 'r2', title: 'Zitronen-Hähnchen mit Pfannengemüse', desc: 'Zartes Hähnchen mit Zucchini, Tomaten und frischer Zitrone.',
+    time: 20, mood: 'leicht', kcal: 420, price: '3,10 €', img: '1604908176997-125f25cc6f3d',
+    ing: [['Hähnchenbrust', '300 g'], ['Zucchini', '1 Stück'], ['Cherrytomaten', '150 g'], ['Zitrone', '½ Stück'], ['Zwiebeln', '1 kleine']],
+    steps: ['Hähnchen in Streifen schneiden, mit Salz, Pfeffer und Zitrone marinieren.', 'In Öl 5–6 Min. goldbraun braten, herausnehmen.',
+      'Zucchini und Zwiebeln anbraten, Hähnchen und Tomaten unterheben.'] },
+  { id: 'r3', title: 'One-Pot Tomaten-Pasta', desc: 'Pasta mit Cherrytomaten, Zwiebeln und Kräutern – alles in einem Topf.',
+    time: 15, mood: 'herzhaft', kcal: 460, price: '1,40 €', img: '1563379926898-05f4575a45d8',
+    ing: [['Nudeln', '200 g'], ['Cherrytomaten', '250 g'], ['Zwiebeln', '1 Stück'], ['Knoblauch', '2 Zehen'], ['Feta', '50 g']],
+    steps: ['Zwiebeln und Knoblauch hacken, Tomaten halbieren.', 'Nudeln, Gemüse, 450 ml Wasser und Salz in einen Topf geben.',
+      '10–12 Min. köcheln lassen, mit Feta verfeinern.'] },
+  { id: 'r4', title: 'Kichererbsen-Bowl mit Röst-Zucchini', desc: 'Geröstete Kichererbsen und mediterranes Gemüse auf Feldsalat.',
+    time: 20, mood: 'leicht', kcal: 410, price: '1,80 €', img: '1512621776951-a57141f2eefd',
+    ing: [['Kichererbsen (Dose)', '1 Dose'], ['Zucchini', '1 Stück'], ['Cherrytomaten', '150 g'], ['Feldsalat', '80 g'], ['Olivenöl & Gewürze', '2 EL']],
+    steps: ['Kichererbsen mit Öl und Kreuzkümmel 10 Min. in der Pfanne rösten.', 'Zucchini scharf anbraten, Tomaten halbieren.',
+      'Alles auf Feldsalat anrichten.'] },
+  { id: 'r5', title: 'Shakshuka mit Feta', desc: 'Pochierte Eier in würziger Tomatensauce mit Schafskäse.',
+    time: 15, mood: 'herzhaft', kcal: 390, price: '1,75 €', img: '1590412200988-a436970781fa',
+    ing: [['Eier', '3 Stück'], ['Cherrytomaten', '300 g'], ['Feta', '80 g'], ['Zwiebeln', '1 Stück'], ['Knoblauch', '1 Zehe']],
+    steps: ['Zwiebeln und Knoblauch anschwitzen, Tomaten 6 Min. sämig einkochen.', 'Mulden formen, Eier hineingeben.',
+      'Feta darüberbröckeln und 5 Min. stocken lassen.'] },
+  { id: 'r6', title: 'Zimt-Apfel-Porridge', desc: 'Cremige Haferflocken mit karamellisierten Äpfeln.',
+    time: 10, mood: 'suess', kcal: 340, price: '0,95 €', img: '1517673132405-a56a62b18caf',
+    ing: [['Äpfel', '1 großer'], ['Haferflocken', '60 g'], ['Haferdrink', '200 ml'], ['Zimt', '1 Prise']],
+    steps: ['Apfel würfeln und mit Zimt kurz andünsten.', 'Haferflocken und Haferdrink zugeben, 3 Min. cremig rühren.'] },
+  { id: 'r7', title: 'Lachs auf Feldsalat und Zucchini', desc: 'Kross gebratener Lachs mit frischem Feldsalat.',
+    time: 18, mood: 'leicht', kcal: 450, price: '4,20 €', img: '1467003909585-2f8a72700288',
+    ing: [['Lachsfilet', '200 g'], ['Feldsalat', '100 g'], ['Zucchini', '1 kleine'], ['Zitrone & Olivenöl', '2 EL']],
+    steps: ['Lachs trocken tupfen, auf der Hautseite 4–5 Min. braten, kurz wenden.', 'Zucchini mitbraten und auf Feldsalat mit Zitrone anrichten.'] },
+  { id: 'r8', title: 'Kürbis-Kokos-Suppe', desc: 'Samtige Suppe aus Hokkaido mit Kokos und Ingwer.',
+    time: 25, mood: 'herzhaft', kcal: 290, price: '1,60 €', img: '1476718406336-bb5a9690ee2a',
+    ing: [['Hokkaido-Kürbis', '½ Stück'], ['Kokosmilch', '200 ml'], ['Zwiebeln & Knoblauch', 'je 1'], ['Gemüsebrühe', '400 ml']],
+    steps: ['Kürbis würfeln, mit Zwiebeln anrösten.', 'Mit Brühe und Kokosmilch 15 Min. weich kochen.', 'Fein pürieren, mit Muskat und Salz abschmecken.'] },
+  { id: 'r9', title: 'Kürbis-Risotto mit Feta', desc: 'Cremiges Risotto mit geröstetem Kürbis und würzigem Feta.',
+    time: 28, mood: 'herzhaft', kcal: 430, price: '2,30 €', img: '1633964913295-ceb43826e7c9',
+    ing: [['Hokkaido-Kürbis', '300 g'], ['Risotto-Reis', '180 g'], ['Feta', '80 g'], ['Zwiebeln', '1 Stück'], ['Gemüsebrühe', '500 ml']],
+    steps: ['Kürbis würfeln, Zwiebeln in Öl anschwitzen.', 'Reis zugeben, glasig dünsten, nach und nach Brühe angießen.',
+      '18–20 Min. unter Rühren garen, mit Feta verfeinern.'] },
+  { id: 'r10', title: 'Hähnchen-Fajitas', desc: 'Würzige Hähnchenstreifen mit Gemüse in warmen Tortillas.',
+    time: 20, mood: 'herzhaft', kcal: 490, price: '3,40 €', img: '1534422298391-e4f8c172dddb',
+    ing: [['Hähnchenbrust', '300 g'], ['Tortilla-Wraps', '4 Stück'], ['Zucchini', '1 Stück'], ['Cherrytomaten', '150 g'], ['Zwiebeln', '1 Stück']],
+    steps: ['Hähnchen und Zucchini in Streifen schneiden, mit Paprikapulver scharf anbraten.', 'Tomaten und Zwiebeln kurz mitschmoren.',
+      'In warme Tortillas füllen und aufrollen.'] },
+  { id: 'r11', title: 'Bauern-Omelett mit Feta', desc: 'Fluffiges Omelett mit Tomaten, Zucchini und Feta.',
+    time: 12, mood: 'herzhaft', kcal: 340, price: '1,50 €', img: '1525351484163-7529414344d8',
+    ing: [['Eier', '3 Stück'], ['Cherrytomaten', '100 g'], ['Zucchini', '½ kleine'], ['Feta', '60 g'], ['Zwiebeln', '½ Stück']],
+    steps: ['Zwiebeln und Zucchini anbraten, Tomaten halbieren.', 'Eier verquirlen, darübergießen, bei milder Hitze stocken lassen.',
+      'Feta darüberbröckeln und zusammenklappen.'] },
+  { id: 'r12', title: 'Rotes Linsen-Curry mit Spinat', desc: 'Cremiges Curry mit Kokosmilch, Linsen und frischem Spinat.',
+    time: 25, mood: 'herzhaft', kcal: 470, price: '1,70 €', img: '1455619452474-d2be8b1e70cd',
+    ing: [['Rote Linsen', '150 g'], ['Kokosmilch', '200 ml'], ['Spinat', '100 g'], ['Currypaste', '1 EL'], ['Zwiebeln', '1 Stück']],
+    steps: ['Zwiebeln anschwitzen, Currypaste kurz mitrösten.', 'Linsen, Kokosmilch und 300 ml Wasser zugeben, 15 Min. köcheln.',
+      'Spinat unterheben, bis er zusammenfällt, mit Salz abschmecken.'] },
+  { id: 'r13', title: 'Gemüse-Reispfanne mit Tofu', desc: 'Knuspriger Tofu mit Paprika, Karotten und Sojasauce.',
+    time: 20, mood: 'herzhaft', kcal: 440, price: '1,90 €', img: '1512058564366-18510be2db19',
+    ing: [['Reis', '150 g'], ['Tofu', '200 g'], ['Paprika', '1 Stück'], ['Karotten', '2 Stück'], ['Sojasauce', '2 EL']],
+    steps: ['Reis kochen.', 'Tofu würfeln und in Öl knusprig braten.', 'Gemüse dazugeben, mit Reis und Sojasauce durchschwenken.'] },
+  { id: 'r14', title: 'Ofengemüse mit Kräuterquark', desc: 'Geröstete Kartoffeln und Gemüse mit kühlem Kräuterquark.',
+    time: 40, mood: 'herzhaft', kcal: 420, price: '1,60 €', img: '1546069901-ba9599a7e63c',
+    ing: [['Kartoffeln', '500 g'], ['Paprika', '1 Stück'], ['Zucchini', '1 Stück'], ['Quark', '250 g'], ['Olivenöl & Kräuter', '3 EL']],
+    steps: ['Ofen auf 220 °C vorheizen, Gemüse und Kartoffeln würfeln.', 'Mit Öl, Salz und Kräutern 30 Min. rösten.',
+      'Quark mit Kräutern, Salz und Pfeffer verrühren und dazu servieren.'] },
+  { id: 'r15', title: 'Bananen-Pancakes', desc: 'Fluffige Pancakes mit reifen Bananen – perfekt für braune Bananen.',
+    time: 15, mood: 'suess', kcal: 380, price: '0,90 €', img: '1567620905732-2d1ec7ab7445',
+    ing: [['Bananen', '2 reife'], ['Eier', '2 Stück'], ['Mehl', '100 g'], ['Milch', '150 ml']],
+    steps: ['Bananen zerdrücken, mit Eiern, Mehl und Milch verrühren.', 'Kleine Pancakes in Butter von beiden Seiten goldbraun backen.'] },
+  { id: 'r16', title: 'Griechischer Bauernsalat', desc: 'Knackige Gurke, Tomaten, Paprika und Feta.',
+    time: 10, mood: 'leicht', kcal: 320, price: '2,20 €', img: '1540189549336-e6e99c3679fe',
+    ing: [['Gurke', '1 Stück'], ['Cherrytomaten', '200 g'], ['Paprika', '1 Stück'], ['Feta', '100 g'], ['Olivenöl & Oregano', '2 EL']],
+    steps: ['Gemüse grob schneiden.', 'Mit Öl, Oregano, Salz und Pfeffer anmachen, Feta darüberbröckeln.'] },
+  { id: 'r17', title: 'Spaghetti Bolognese', desc: 'Der Klassiker mit Hackfleisch und langsam geköchelter Tomatensauce.',
+    time: 35, mood: 'herzhaft', kcal: 620, price: '2,60 €', img: '1622973536968-3ead9e780960',
+    ing: [['Hackfleisch', '250 g'], ['Nudeln', '250 g'], ['Passierte Tomaten', '500 g'], ['Karotten', '1 Stück'], ['Zwiebeln', '1 Stück']],
+    steps: ['Zwiebeln und Karotten fein würfeln, mit dem Hack krümelig braten.', 'Tomaten zugeben, 20 Min. köcheln lassen.',
+      'Nudeln kochen und mit der Sauce servieren.'] },
+  { id: 'r18', title: 'Avocado-Toast mit Spiegelei', desc: 'Geröstetes Brot, cremige Avocado und ein Ei obendrauf.',
+    time: 10, mood: 'leicht', kcal: 410, price: '1,80 €', img: '1588137378633-dea1336ce1e2',
+    ing: [['Brot', '2 Scheiben'], ['Avocado', '1 Stück'], ['Eier', '2 Stück'], ['Zitrone', '½ Stück']],
+    steps: ['Brot rösten, Avocado mit Zitrone, Salz und Pfeffer zerdrücken.', 'Spiegeleier braten und auf die Avocado-Brote legen.'] },
+  { id: 'r19', title: 'Joghurt-Bowl mit Beeren', desc: 'Joghurt mit Beeren, Haferflocken und etwas Honig.',
+    time: 5, mood: 'suess', kcal: 300, price: '1,60 €', img: '1488477181946-6428a0291777',
+    ing: [['Joghurt', '250 g'], ['Beeren', '100 g'], ['Haferflocken', '30 g'], ['Honig', '1 TL']],
+    steps: ['Joghurt in eine Schale geben.', 'Mit Beeren, Haferflocken und Honig toppen.'] },
+  { id: 'r20', title: 'Pilz-Rahm-Pasta', desc: 'Gebratene Champignons in cremiger Sauce mit Parmesan.',
+    time: 20, mood: 'herzhaft', kcal: 560, price: '2,10 €', img: '1555949258-eb67b1ef0ceb',
+    ing: [['Nudeln', '200 g'], ['Champignons', '250 g'], ['Sahne', '150 ml'], ['Parmesan', '30 g'], ['Zwiebeln', '1 Stück']],
+    steps: ['Nudeln kochen.', 'Pilze und Zwiebeln kräftig anbraten, mit Sahne ablöschen.', 'Nudeln unterheben, mit Parmesan bestreuen.'] },
+  { id: 'r21', title: 'Chili sin Carne', desc: 'Würziges Bohnen-Chili mit Mais und Paprika.',
+    time: 30, mood: 'herzhaft', kcal: 480, price: '1,50 €', img: '1547592180-85f173990554',
+    ing: [['Kidneybohnen', '1 Dose'], ['Mais', '1 kleine Dose'], ['Paprika', '1 Stück'], ['Passierte Tomaten', '400 g'], ['Zwiebeln', '1 Stück']],
+    steps: ['Zwiebeln und Paprika anbraten, mit Chili und Kreuzkümmel würzen.', 'Tomaten, Bohnen und Mais zugeben, 20 Min. köcheln.',
+      'Mit Reis oder Brot servieren.'] }
+];

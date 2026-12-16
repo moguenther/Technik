@@ -1,0 +1,410 @@
+// Klara – Dialoge und Ansichten (HTML wird hier gebaut)
+
+/* =========================================================
+   8. Sheets (Dialoge)
+   ========================================================= */
+const sheet = $('sheet');
+function openSheet(html) { sheet.innerHTML = html; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
+function closeSheet() { sheet.close(); }
+sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+sheet.addEventListener('close', () => { scan = []; });
+
+function seg(btn) { btn.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn)); }
+const segVal = id => document.querySelector(`#${id} .on`)?.dataset.v;
+const segHTML = (id, options, current, cls = '') => `<div class="seg ${cls}" id="${id}">${options.map(([v, label]) =>
+  `<button type="button" data-v="${v}" class="${String(v) === String(current) ? 'on' : ''}" onclick="seg(this)">${label}</button>`).join('')}</div>`;
+
+// Häkchen in Listen umschalten (Zeile wird ausgegraut)
+function tick(btn) {
+  const on = btn.classList.toggle('on');
+  btn.textContent = on ? '✓' : '';
+  btn.closest('.row').classList.toggle('off', !on);
+}
+
+const PRIVACY = 'Für Rezeptvorschläge und die Foto-Erkennung werden Vorrat, Wünsche und Fotos an die KI von Google gesendet. Alle anderen Daten bleiben nur in diesem Browser.';
+
+function openOnboarding() {
+  const p = state.profile;
+  openSheet(`
+    <div class="sh"><span>Willkommen</span></div>
+    <div class="sb">
+      <h2 class="t2">Hallo, ich bin Klara.</h2>
+      <p class="sub">Ich schlage dir Rezepte aus deinem Vorrat vor, damit weniger im Müll landet. Zwei kurze Fragen vorab.</p>
+      <p class="group-label">Wie ernährst du dich?</p>
+      ${segHTML('ob-diet', DIETS.map(d => [d, DIET_LABEL[d]]), p.diet)}
+      <p class="group-label">Verträgst du etwas nicht?</p>
+      <div class="chips" id="ob-allergies">${Object.entries(ALLERGIES).map(([k, v]) =>
+        `<button type="button" class="chip ${p.allergies.includes(k) ? 'on' : ''}" data-v="${k}" onclick="this.classList.toggle('on')">${v.label}</button>`).join('')}</div>
+      <p class="note">🔒 ${PRIVACY}</p>
+      <button class="btn lg block" style="margin-top:28px" onclick="finishOnboarding()">Weiter</button>
+    </div>`);
+}
+
+function finishOnboarding() {
+  state.profile.diet = segVal('ob-diet');
+  state.profile.allergies = [...document.querySelectorAll('#ob-allergies .on')].map(b => b.dataset.v);
+  state.onboarded = true;
+  save(); render(); openFocus();
+}
+
+function openFocus() {
+  const f = state.focus;
+  openSheet(`
+    <div class="sh"><span>Dein Tag</span><button class="btn plain" onclick="closeSheet()">Abbrechen</button></div>
+    <div class="sb">
+      <h2 class="t2">Was kochst du heute?</h2>
+      <p class="sub">Drei kurze Fragen – dann sortiert Klara die Rezepte für dich.</p>
+      <p class="group-label">Einkaufen</p>${segHTML('q-shop', [['home', 'Nur Vorrat'], ['shop', 'Ich gehe einkaufen']], f.shop)}
+      <p class="group-label">Zeit</p>${segHTML('q-time', [[15, '15 Min'], [30, '30 Min'], [45, '45+ Min']], f.time)}
+      <p class="group-label">Lust auf</p>${segHTML('q-mood', Object.entries(MOODS), f.mood)}
+      <button class="btn lg block" style="margin-top:32px" onclick="saveFocus()">Rezepte anzeigen</button>
+    </div>`);
+}
+
+function saveFocus() {
+  state.focus = { shop: segVal('q-shop'), time: +segVal('q-time'), mood: segVal('q-mood'), date: todayISO() };
+  save(); closeSheet(); go('heute');
+}
+
+function openItem(id) {
+  const i = state.fridge.find(x => x.id === id);
+  if (!i) return;
+  const est = lookupShelf(i.name).days;
+  openSheet(`
+    <div class="sh"><button class="btn plain" onclick="closeSheet()">Abbrechen</button><span>${i.icon} ${esc(i.name)}</span>
+      <button class="btn plain" onclick="saveItem('${i.id}', $('item-form'))">Fertig</button></div>
+    <div class="sb">
+      <form id="item-form" onsubmit="event.preventDefault();saveItem('${i.id}', this)">
+        <p class="group-label">Name</p>
+        <input class="field" name="n" value="${esc(i.name)}" autocomplete="off">
+        <p class="group-label">Menge</p>
+        <input class="field" name="a" value="${esc(i.amount)}" placeholder="z. B. 200 g, 6 Stück, 1 l" autocomplete="off">
+        <p class="group-label">Haltbar bis</p>
+        <input class="field" name="d" type="date" value="${i.expires}">
+        <div class="chips mt-s">
+          ${[[1, 'Morgen'], [3, '3 Tage'], [7, '1 Woche'], [30, '1 Monat']].map(([d, l]) => `<button type="button" class="chip" onclick="setItemDate(${d})">${l}</button>`).join('')}
+          <button type="button" class="chip" onclick="setItemDate(${est}, true)">✨ Schätzen</button>
+        </div>
+        <p class="hint" id="item-hint">${i.manual ? 'Von dir festgelegt bzw. von der Packung gelesen.'
+          : `Geschätzt – ${esc(i.name)} hält meist ca. ${est} Tage. Steht ein MHD auf der Packung, trag es hier ein.`}</p>
+        <button class="btn lg block" style="margin-top:24px">Speichern</button>
+      </form>
+      <p class="group-label">Nicht mehr da?</p>
+      <div class="row-form">
+        <button class="btn lg secondary" style="flex:1" onclick="finishItem('${i.id}', 'verwertet')">Aufgebraucht</button>
+        <button class="btn lg secondary danger" style="flex:1" onclick="finishItem('${i.id}', 'weggeworfen')">Weggeworfen</button>
+      </div>
+      <p class="hint">Beides fließt in deine Statistik im Profil ein.</p>
+    </div>`);
+}
+
+function openRecipe(id) {
+  const r = findRecipe(id);
+  if (!r) return;
+  const a = analyze(r);
+  const meta = [DIET_LABEL[recipeDiet(r)], `${r.time} Min`, r.kcal && `${r.kcal} kcal`, r.price].filter(Boolean).join(' · ');
+  openSheet(`
+    <div class="sh">
+      <button class="btn plain" onclick="toggleSave('${r.id}', this)">${isSaved(r) ? '♥ Gemerkt' : '♡ Merken'}</button>
+      <button class="btn plain" onclick="closeSheet()">Fertig</button>
+    </div>
+    <div class="sb">
+      <div class="thumb big" data-thumb="${r.id}">${thumbHTML(r)}</div>
+      <p class="eyebrow">${meta}</p>
+      <h2 class="t2">${esc(r.title)}</h2>
+      ${r.desc ? `<p class="sub">${esc(r.desc)}</p>` : ''}
+      ${r.why ? `<p class="note">${r.ai ? '✨ ' : ''}${esc(r.why)}</p>` : ''}
+
+      <p class="group-label">Mit KI anpassen</p>
+      <form class="row-form" onsubmit="event.preventDefault();adaptRecipe('${r.id}', this.n.value)">
+        <input class="field" name="n" placeholder="z. B. ohne Feta, für 4 Personen" autocomplete="off">
+        <button class="btn lg secondary" id="adapt-btn">Anpassen</button>
+      </form>
+      <div class="chips mt-s">${['Vegan machen', 'Für 4 Personen', 'Schneller', 'Mit dem, was ich habe'].map(w =>
+        `<button class="chip" onclick="adaptRecipe('${r.id}', '${w}')">${w}</button>`).join('')}</div>
+      <div class="mt-s" id="adapt-progress"></div>
+
+      ${a.missing.length ? `
+        <p class="group-label">Fehlt noch</p>
+        <div class="list">${a.missing.map(m => `<div class="row"><span class="grow t">${esc(m.name)}</span>
+          ${m.offer ? `<span class="badge">${m.offer.market} ${m.offer.discount}</span>` : ''}<span class="s">${esc(m.amount)}</span></div>`).join('')}</div>
+        <button class="btn lg block mt" onclick="addMissing('${r.id}')">Auf die Einkaufsliste</button>` : ''}
+      <p class="group-label">Zutaten</p>
+      <div class="list">${r.ing.map(([n, amt]) => `<div class="row"><span class="grow t">${esc(n)}</span><span class="s">${esc(amt)}</span></div>`).join('')}</div>
+      <p class="group-label">Zubereitung</p>
+      <ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+
+      <p class="group-label">Gekocht? Wie war's?</p>
+      <div class="card pad">
+        ${segHTML('fb-rating', Object.entries(RATING), 4, 'emoji')}
+        <div class="mt-s">${segHTML('fb-effort', [['too_much', 'Zu aufwendig'], ['ok', 'Genau richtig'], ['too_simple', 'Zu einfach']], 'ok')}</div>
+        ${a.used.length ? `
+          <p class="group-label" style="margin-top:20px">Verbraucht – Vorrat wird angepasst</p>
+          <div class="list" id="fb-used">${a.used.map(({ item: i, need }) => {
+            const c = consume(i, need);
+            // Mit Mengen wird abgezogen; ohne Menge: Frisches ist meist leer, Haltbares bleibt
+            const on = c ? true : daysLeft(i) <= 7;
+            const info = c ? (c.rest ? `−${need} · bleibt ${c.rest}` : 'wird aufgebraucht') : (on ? 'wird entfernt' : 'bleibt im Vorrat');
+            return `
+            <div class="row ${on ? '' : 'off'}"><button class="check ${on ? 'on' : ''}" data-id="${i.id}" onclick="tick(this)" aria-label="Verbraucht">${on ? '✓' : ''}</button>
+            <span class="icon">${i.icon}</span><div class="grow"><div class="t">${esc(i.name)}</div><div class="s">${esc(info)}</div></div>
+            ${daysLeft(i) <= 3 ? '<span class="badge ok">Gerettet</span>' : ''}</div>`; }).join('')}</div>` : ''}
+        <button class="btn lg block mt" onclick="saveFeedback('${r.id}')">Speichern</button>
+      </div>
+    </div>`);
+}
+
+/* =========================================================
+   9. Ansichten
+   ========================================================= */
+// Bild eines Rezepts: KI-Bild (falls erzeugt), sonst passendes Foto, sonst Emoji
+function thumbHTML(r) {
+  const src = imgCache[r.id] || (r.img ? IMG(r.img) : '');
+  return `${MOOD_ICON[r.mood] || '🍽️'}${src ? `<img src="${src}" alt="" loading="lazy" onerror="this.remove()">` : ''}${imgCache[r.id] ? '<span class="ai-tag">✨ KI-Bild</span>' : ''}`;
+}
+
+function recipeCard({ r, a }) {
+  const label = a.rescue.length ? `Rettet ${a.rescue.join(', ')}` : isSaved(r) ? '♥ Gemerkt' : r.ai ? 'KI-Vorschlag' : isFavorite(r) ? 'Favorit' : MOODS[r.mood];
+  const need = a.missing.length ? `${a.missing.length} ${a.missing.length === 1 ? 'Zutat fehlt' : 'Zutaten fehlen'}` : 'Alles da';
+  return `
+    <button class="card recipe" onclick="openRecipe('${r.id}')">
+      <div class="thumb" data-thumb="${r.id}">${thumbHTML(r)}</div>
+      <div class="b">
+        <p class="eyebrow ${a.rescue.length ? 'warn' : ''}">${esc(label)}</p>
+        <h3>${esc(r.title)}</h3>
+        <p class="meta">${r.time} Min · ${need}</p>
+      </div>
+    </button>`;
+}
+
+const section = (title, sub, body, action = '') => `
+  <section class="sec">
+    <div class="sec-h"><div><h2 class="st">${title}</h2>${sub ? `<p class="sub">${sub}</p>` : ''}</div>${action}</div>
+    ${body}
+  </section>`;
+const grid = items => `<div class="grid">${items.map(recipeCard).join('')}</div>`;
+
+// Stufe 1 der Wunsch-Suche: sofort passende eigene Rezepte zeigen (ohne KI)
+function renderWishMatches() {
+  const el = $('wish-matches');
+  if (!el) return;
+  const wish = state.ai.wish.trim();
+  const words = lc(wish).split(/[\s,]+/).filter(w => w.length > 2);
+  if (!words.length) { el.innerHTML = ''; return; }
+  const hits = rank(pool().filter(r => {
+    const text = lc([r.title, r.desc, MOODS[r.mood], ...r.ing.map(i => i[0])].join(' '));
+    return words.some(w => text.includes(w));
+  })).slice(0, 3);
+  el.innerHTML = hits.length
+    ? `<p class="group-label">Aus deinen Rezepten</p>${grid(hits)}<p class="hint" style="margin-top:12px">Mit „Vorschlagen“ erfindet die KI neue Rezepte dazu.</p>`
+    : `<p class="hint" style="margin-top:14px">Keine eigenen Rezepte zu „${esc(wish)}“ – mit „Vorschlagen“ erfindet die KI welche.</p>`;
+}
+
+function setWish(w) { state.ai.wish = w; generate(); }
+
+function viewHeute() {
+  const f = state.focus;
+  const hour = new Date().getHours();
+  const greeting = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Guten Tag' : 'Guten Abend';
+  const date = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const expiring = state.fridge.filter(i => daysLeft(i) <= 3).sort(byDays);
+
+  const ranked = rank(pool());
+  const noShop = ranked.filter(x => !x.a.missing.length).slice(0, 3);
+  const withShop = ranked.filter(x => x.a.missing.length).slice(0, 3);
+  const aiItems = state.ai.recipes.filter(allowed).map(r => ({ r, a: analyze(r) }));
+
+  const homeSec = section('Ohne Einkauf', 'Alles da – du kannst direkt loslegen.', noShop.length ? grid(noShop) : `
+    <div class="card empty">
+      <p class="t">Dein Vorrat reicht heute für kein Rezept.</p>
+      <p class="sub">Füll den Vorrat auf oder plane einen kurzen Einkauf.</p>
+      <div class="actions">
+        <button class="btn" onclick="state.focus.shop='shop';save();render()">Mit Einkauf planen</button>
+        <button class="btn secondary" onclick="go('vorrat')">Vorrat auffüllen</button>
+      </div>
+    </div>`);
+  const shopSec = section('Mit Einkauf', 'Nur ein paar Zutaten fehlen noch.', withShop.length ? grid(withShop) : '<p class="sub">Keine passenden Rezepte.</p>');
+
+  return `
+    <p class="eyebrow">${date}</p>
+    <h1 class="lt">${greeting}</h1>
+    <button class="focus-pill" onclick="openFocus()">
+      ${f.shop === 'home' ? 'Ohne Einkauf' : 'Mit Einkauf'} · ${f.time === 45 ? '45+' : f.time} Min · ${MOODS[f.mood]}<span>Ändern</span>
+    </button>
+
+    ${expiring.length ? section('Läuft bald ab', '', `<div class="hscroll">${expiring.map(i => { const d = daysLeft(i); return `
+      <button class="chip" onclick="openItem('${i.id}')"><i class="dot" style="background:${dotColor(d)}"></i>${i.icon} ${esc(i.name)}
+      <span class="small">${d < 0 ? 'abgelaufen' : d === 0 ? 'heute' : d === 1 ? 'morgen' : `${d} Tage`}</span></button>`; }).join('')}</div>`,
+      `<button class="btn plain" onclick="go('vorrat')">Vorrat</button>`) : ''}
+
+    <section class="sec card pad">
+      <h2 class="st">Worauf hast du Lust?</h2>
+      <p class="sub">Passende Rezepte erscheinen beim Tippen – mit „Vorschlagen“ erfindet die KI neue dazu.</p>
+      <form class="row-form mt" onsubmit="event.preventDefault();generate()">
+        <input class="field" placeholder="z. B. Pasta" value="${esc(state.ai.wish)}" oninput="state.ai.wish=this.value;renderWishMatches()" autocomplete="off">
+        <button class="btn lg" ${ui.loading ? 'disabled' : ''}>Vorschlagen</button>
+      </form>
+      <div class="chips mt-s">
+        ${['Pasta', 'Curry', 'Bowl', 'Ofengemüse', 'Pancakes'].map(w => `<button class="chip" onclick="setWish('${w}')" ${ui.loading ? 'disabled' : ''}>${w}</button>`).join('')}
+      </div>
+      ${ui.loading ? `<div class="mt">${progressBox('gen', 'Klara denkt sich Rezepte aus')}</div>` : '<div id="wish-matches"></div>'}
+    </section>
+
+    ${aiItems.length ? section('Deine KI-Vorschläge', 'Gefällt dir einer? Mit ♡ merkst du ihn dir.', grid(aiItems), `<button class="btn plain" onclick="clearAI()">Ausblenden</button>`) : ''}
+    ${f.shop === 'home' ? homeSec + shopSec : shopSec + homeSec}`;
+}
+
+const CAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
+
+function viewVorrat() {
+  const items = [...state.fridge].sort(byDays);
+  return `
+    <h1 class="lt">Vorrat</h1>
+    <p class="sub">${items.length} Lebensmittel · Haltbarkeit wird geschätzt – antippen zum Ändern</p>
+    <form class="row-form mt" onsubmit="event.preventDefault();addFridge(this.n.value);this.reset()">
+      <input class="field" name="n" placeholder="z. B. 200 g Feta" autocomplete="off">
+      <button class="btn lg">Hinzufügen</button>
+    </form>
+    <button class="btn lg secondary block mt-s" onclick="startScan('vorrat')">${CAMERA} Foto scannen</button>
+    ${items.length ? `
+      <div class="list sec">${items.map(i => { const d = daysLeft(i); return `
+        <div class="row">
+          <span class="icon">${i.icon}</span>
+          <button class="grow item-btn" onclick="openItem('${i.id}')">
+            <div class="t">${esc(i.name)}</div>
+            <div class="s"><i class="dot" style="background:${dotColor(d)}"></i>${dayText(d, !i.manual)}${i.amount ? ` · ${esc(i.amount)}` : ''}</div>
+          </button>
+          <span class="chev">›</span>
+          <button class="x" onclick="removeFridge('${i.id}')" aria-label="Entfernen">×</button>
+        </div>`; }).join('')}</div>
+      <div class="center"><button class="btn plain danger" onclick="clearFridge()">Alle entfernen</button></div>`
+    : `<div class="card empty sec"><p class="t">Dein Vorrat ist leer.</p><p class="sub">Füge Lebensmittel hinzu oder scanne ein Foto.</p></div>`}`;
+}
+
+function viewEinkauf() {
+  const list = state.shopping, done = list.filter(i => i.done).length;
+  const groups = {};
+  list.forEach(i => (groups[shopCat(i.name)] ||= []).push(i));
+  const order = [...SHOP_CATS.map(c => c[0]), 'Sonstiges'].filter(c => groups[c]);
+  const offers = OFFERS.map((o, k) => ({ ...o, k })).filter(o => state.profile.markets.includes(o.market));
+
+  return `
+    <div class="title-row">
+      <h1 class="lt">Einkaufsliste</h1>
+      ${list.length ? `<button class="btn secondary" onclick="shareList()">Teilen</button>` : ''}
+    </div>
+    <p class="sub">${list.length ? `${list.length - done} offen · ${done} erledigt` : 'Noch nichts auf der Liste'}</p>
+    <form class="row-form mt" onsubmit="event.preventDefault();addShopInput(this.n.value);this.reset()">
+      <input class="field" name="n" placeholder="Artikel hinzufügen" autocomplete="off">
+      <button class="btn lg">Hinzufügen</button>
+    </form>
+    <div class="chips mt-s">
+      ${['Milch', 'Brot', 'Eier', 'Butter', 'Kaffee', 'Bananen'].map(n => `<button class="chip" onclick="addShopInput('${n}')">${n}</button>`).join('')}
+    </div>
+    <button class="btn lg secondary block mt" onclick="startScan('einkauf')">${CAMERA} Einkauf scannen</button>
+    <p class="hint">Foto vom Einkauf machen – alles Erkannte kommt in den Vorrat und wird hier abgehakt.</p>
+    ${list.length ? `
+      <div class="progress"><i style="width:${(done / list.length) * 100}%"></i></div>
+      ${order.map(c => `<p class="group-label">${c}</p><div class="list">${groups[c].map(i => `
+        <div class="row ${i.done ? 'done' : ''}">
+          <button class="check ${i.done ? 'on' : ''}" onclick="toggleShop('${i.id}')" aria-label="Erledigt">${i.done ? '✓' : ''}</button>
+          <div class="grow"><div class="t">${esc(i.name)}</div>${i.amount || i.source ? `<div class="s">${esc([i.amount, i.source].filter(Boolean).join(' · '))}</div>` : ''}</div>
+          <button class="x" onclick="removeShop('${i.id}')" aria-label="Entfernen">×</button>
+        </div>`).join('')}</div>`).join('')}
+      ${done ? `<div class="center"><button class="btn plain" onclick="clearDone()">Erledigte entfernen</button></div>` : ''}` : ''}
+    ${offers.length ? section('Beispiel-Angebote', `Demodaten für ${state.profile.markets.join(', ')} – echte Wochenangebote gibt es nicht über eine offene Schnittstelle.`,
+      `<div class="list">${offers.map(o => {
+      const onList = state.shopping.some(s => !s.done && matches(s.name, o.name));
+      return `<div class="row">
+        <div class="grow"><div class="t">${o.name}</div><div class="s">${o.market} · ${o.price}</div></div>
+        <span class="badge">${o.discount}</span>
+        <button class="btn sm ${onList ? 'secondary' : ''}" onclick="addOffer(${o.k})" ${onList ? 'disabled' : ''}>${onList ? 'Auf der Liste' : 'Hinzufügen'}</button>
+      </div>`; }).join('')}</div>`) : ''}`;
+}
+
+// Statistik: was gerettet, verwertet und weggeworfen wurde
+function viewStats() {
+  const month = todayISO().slice(0, 7);
+  const list = ui.statsAll ? state.stats : state.stats.filter(s => s.date.startsWith(month));
+  const sum = (arr, k) => arr.reduce((t, s) => t + s[k], 0);
+  const rescued = list.filter(s => s.kind === 'gerettet');
+  const used = list.filter(s => s.kind !== 'weggeworfen');
+  const wasted = list.filter(s => s.kind === 'weggeworfen');
+  const quote = used.length + wasted.length ? Math.round(used.length / (used.length + wasted.length) * 100) : null;
+  const kg = g => g >= 1000 ? `${num(g / 1000)} kg` : `${Math.round(g)} g`;
+
+  return section('Deine Bilanz', ui.statsAll ? 'Seit du Klara nutzt' : new Date().toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }), `
+    ${segHTML('stats-range', [[0, 'Dieser Monat'], [1, 'Insgesamt']], ui.statsAll ? 1 : 0).replace(/onclick="seg\(this\)"/g, 'onclick="ui.statsAll=!!+this.dataset.v;render()"')}
+    ${list.length ? `
+      <div class="stats mt">
+        <div class="tile"><div class="s">Gerettet</div><div class="v green">${rescued.length}</div><div class="s">Lebensmittel kurz vor Ablauf · ${kg(sum(rescued, 'grams'))}</div></div>
+        <div class="tile"><div class="s">Gespart</div><div class="v green">${euro(sum(rescued, 'value'))}</div><div class="s">Wert, der sonst im Müll gelandet wäre</div></div>
+        <div class="tile"><div class="s">Verwertet</div><div class="v">${quote ?? '–'}${quote != null ? ' %' : ''}</div><div class="s">${used.length} verbraucht · ${wasted.length} weggeworfen</div></div>
+        <div class="tile"><div class="s">Weggeworfen</div><div class="v ${wasted.length ? 'red' : ''}">${euro(sum(wasted, 'value'))}</div><div class="s">${wasted.length ? kg(sum(wasted, 'grams')) : 'Nichts – stark!'}</div></div>
+      </div>
+      ${rescued.length ? `<p class="group-label">Zuletzt gerettet</p>
+        <div class="list">${rescued.slice(-4).reverse().map(s => `<div class="row"><span class="icon">${lookupShelf(s.name).icon}</span>
+          <div class="grow"><div class="t">${esc(s.name)}</div><div class="s">${fromISO(s.date).toLocaleDateString('de-DE')} · ${kg(s.grams)}</div></div>
+          <span class="s">${euro(s.value)}</span></div>`).join('')}</div>` : ''}
+      <p class="hint">Gerettet = verbraucht, als es höchstens noch 3 Tage hielt. Werte sind Schätzungen mit Durchschnittspreisen.</p>`
+    : `<div class="card empty mt"><p class="t">Noch keine Daten${ui.statsAll ? '' : ' in diesem Monat'}.</p>
+        <p class="sub">Koch ein Rezept mit Zutaten, die bald ablaufen – dann siehst du hier, wie viel du gerettet hast.</p></div>`}`);
+}
+
+function viewProfil() {
+  const p = state.profile, m = state.memory;
+  const pct = v => { const n = Math.round((v - 1) * 100); return n === 0 ? 'neutral' : `${n > 0 ? '+' : ''}${n} %`; };
+  return `
+    <h1 class="lt">Profil</h1>
+    <p class="sub">Damit Klara Rezepte findet, die zu dir passen.</p>
+
+    <p class="group-label">Ernährung</p>
+    <div class="seg">${DIETS.map(d => `<button class="${p.diet === d ? 'on' : ''}" onclick="setDiet('${d}')">${DIET_LABEL[d]}</button>`).join('')}</div>
+
+    <p class="group-label">Unverträglichkeiten</p>
+    <div class="chips">${Object.entries(ALLERGIES).map(([k, v]) => `<button class="chip ${p.allergies.includes(k) ? 'on' : ''}" onclick="toggleIn('allergies','${k}')">${v.label}</button>`).join('')}</div>
+    <p class="hint">Erkannt wird über die Zutatennamen – bitte Rezepte trotzdem selbst prüfen.</p>
+
+    <p class="group-label">Supermärkte</p>
+    <div class="chips">${MARKETS.map(mk => `<button class="chip ${p.markets.includes(mk) ? 'on' : ''}" onclick="toggleIn('markets','${mk}')">${mk}</button>`).join('')}</div>
+
+    <p class="group-label">Lieblingsgerichte</p>
+    ${p.favorites.length ? `<div class="chips">${p.favorites.map((f, i) => `<span class="chip">${esc(f)}<button onclick="removeFav(${i})" aria-label="Entfernen">×</button></span>`).join('')}</div>` : ''}
+    <form class="row-form mt-s" onsubmit="event.preventDefault();addFav(this.n.value);this.reset()">
+      <input class="field" name="n" placeholder="Gericht hinzufügen" autocomplete="off">
+      <button class="btn lg secondary">Hinzufügen</button>
+    </form>
+
+    ${state.saved.length ? `
+      <p class="group-label">Gemerkte Rezepte</p>
+      <div class="list">${state.saved.map(r => `<div class="row">
+        <span class="icon">${MOOD_ICON[r.mood] || '🍽️'}</span>
+        <button class="grow t" style="text-align:left" onclick="openRecipe('${r.id}')">${esc(r.title)}</button>
+        <button class="x" onclick="unsave('${r.id}')" aria-label="Entfernen">×</button></div>`).join('')}</div>` : ''}
+
+    <p class="group-label">Gelernt aus deinem Feedback</p>
+    <div class="list">
+      <div class="row"><span class="grow t">Schnelle Rezepte</span><span class="s">${pct(m.effort)}</span></div>
+      ${Object.entries(MOODS).map(([k, l]) => `<div class="row"><span class="grow t">${l}</span><span class="s">${pct(m.flavor[k] || 1)}</span></div>`).join('')}
+    </div>
+    ${state.history.length ? `
+      <p class="group-label">Zuletzt gekocht</p>
+      <div class="list">${state.history.slice(0, 5).map(h => `<div class="row"><span class="icon">${RATING[h.rating] || '🍽️'}</span>
+        <div class="grow"><div class="t">${esc(h.title)}</div><div class="s">${esc(h.date)}</div></div></div>`).join('')}</div>` : ''}
+    <div class="center"><button class="btn plain" onclick="resetMemory()">Gelerntes zurücksetzen</button></div>
+
+    <p class="group-label">KI-Verbindung</p>
+    <div class="card pad">
+      <form onsubmit="event.preventDefault();testAI(this.k.value, this.p.value)">
+        <input class="field" name="k" type="password" value="${esc(state.ai.key)}" placeholder="API-Schlüssel" autocomplete="off">
+        <input class="field mt-s" name="p" value="${esc(state.ai.proxy)}" placeholder="Eigener Server (optional)" autocomplete="off">
+        <button class="btn lg secondary block mt-s">Verbindung testen</button>
+      </form>
+      <p class="small" style="margin-top:10px">${esc(ui.aiStatus || 'Mit eigenem Server bleibt der Schlüssel geheim – nötig, sobald die App online geht.')}</p>
+      <div class="sec-h" style="margin:20px 0 0;align-items:center"><span class="t">KI-Bilder für Rezepte</span>
+        ${segHTML('img-toggle', [[1, 'An'], [0, 'Aus']], state.ai.images ? 1 : 0).replace(/onclick="seg\(this\)"/g, 'onclick="seg(this);setImages(+this.dataset.v)"')}</div>
+      <p class="small" style="margin-top:8px">${imageStatus()}</p>
+    </div>
+    <p class="hint">🔒 ${PRIVACY}</p>
+    ${viewStats()}`;
+}
