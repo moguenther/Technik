@@ -79,7 +79,7 @@ const IMG = id => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&
 
 const RECIPES = [
   { id: 'r1', title: 'Zucchini-Feta-Pfanne mit Cherrytomaten', desc: 'Angebratener Feta, geschmorte Tomaten und frischer Knoblauch.',
-    time: 15, mood: 'herzhaft', kcal: 380, price: '1,95 €', img: '1540420773420-3366772f4999',
+    time: 15, mood: 'herzhaft', kcal: 380, price: '1,95 €', img: '1592417817098-8fd3d9eb14a5',
     ing: [['Zucchini', '1 mittelgroße'], ['Feta', '150 g'], ['Cherrytomaten', '200 g'], ['Knoblauch', '2 Zehen'], ['Olivenöl & Oregano', '2 EL']],
     steps: ['Zucchini in Scheiben schneiden, Knoblauch fein hacken.', 'Zucchini in Olivenöl 4–5 Min. scharf anbraten.',
       'Tomaten halbieren und mitbraten, bis sie aufplatzen.', 'Feta darüberbröckeln, mit Oregano, Salz und Pfeffer würzen, 2 Min. schmelzen lassen.'] },

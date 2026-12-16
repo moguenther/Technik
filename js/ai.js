@@ -144,7 +144,7 @@ async function askAI(parts, temperature = 0.7) {
   throw new Error(err?.message || 'KI nicht erreichbar.');
 }
 
-const RECIPE_FORMAT = `{"title":"","desc":"","time":20,"mood":"leicht|herzhaft|suess","diet":"vegan|vegetarisch|pescetarisch|omnivor","calories":400,"price":"2,00 €","ingredients":[{"name":"","amount":""}],"steps":[""],"why":"","allergens":["laktose|gluten|nuesse|soja|fruktose|histamin"]}`;
+const RECIPE_FORMAT = `{"title":"","desc":"","time":20,"mood":"leicht|herzhaft|suess","diet":"vegan|vegetarisch|pescetarisch|omnivor","servings":2,"calories":400,"price":"2,00 €","ingredients":[{"name":"","amount":""}],"steps":[""],"why":"","allergens":["laktose|gluten|nuesse|soja|fruktose|histamin"]}`;
 
 function profileRules() {
   const p = state.profile;
@@ -160,6 +160,7 @@ function toRecipe(x, i = 0) {
     title: String(x.title || 'Rezeptidee'), desc: String(x.desc || ''), why: String(x.why || ''),
     time: parseInt(x.time, 10) || f.time, mood: MOODS[x.mood] ? x.mood : f.mood,
     diet: DIETS.includes(x.diet) ? x.diet : 'omnivor', allergens: Array.isArray(x.allergens) ? x.allergens : [],
+    servings: parseInt(x.servings, 10) || state.profile.servings,
     kcal: parseInt(x.calories, 10) || null, price: x.price ? String(x.price) : '',
     ing: (x.ingredients || []).map(g => typeof g === 'string' ? [g, ''] : [String(g.name || ''), String(g.amount || '')]).filter(g => g[0]),
     steps: (x.steps || []).map(String)
@@ -177,6 +178,7 @@ Vorrat: ${state.fridge.map(i => `${i.amount ? i.amount + ' ' : ''}${i.name} (noc
 Grundvorrat (immer da): Salz, Pfeffer, Öl, Essig, Zucker, Gewürze, Brühe, Zwiebeln, Knoblauch, Nudeln
 ${f.shop === 'home' ? 'Nutze ausschließlich Vorrat und Grundvorrat – es wird nicht eingekauft.' : `Einkaufen ist möglich. Aktuelle Angebote: ${offers}`}
 ${profileRules()}
+Portionen: Mengen für ${p.servings} ${p.servings === 1 ? 'Person' : 'Personen'} angeben (servings = ${p.servings}).
 Maximale Zeit: ${f.time} Minuten. Geschmack: ${MOODS[f.mood]}. Verwende bevorzugt Zutaten, die bald ablaufen.
 Diese Rezepte gibt es schon, erfinde andere: ${pool().map(r => r.title).join('; ')}
 Antworte nur mit einem JSON-Array aus 3 Objekten in diesem Format (why = ein Satz, warum es heute passt):
@@ -215,7 +217,7 @@ async function adaptRecipe(id, request) {
   if (btn) btn.disabled = true;
   startProgress('adapt', 15, ['Rezept wird gelesen …', 'Zutaten werden ausgetauscht …', 'Schritte werden angepasst …', 'Fast fertig …']);
   if ($('adapt-progress')) $('adapt-progress').innerHTML = progressBox('adapt', 'Rezept wird angepasst');
-  const base = { title: r.title, desc: r.desc, time: r.time, mood: r.mood, ingredients: r.ing.map(([name, amount]) => ({ name, amount })), steps: r.steps };
+  const base = { title: r.title, desc: r.desc, time: r.time, mood: r.mood, servings: servingsOf(r), ingredients: r.ing.map(([name, amount]) => ({ name, amount })), steps: r.steps };
   const prompt = `Passe dieses Rezept an. Wunsch: "${request}"
 ${profileRules()}
 Rezept: ${JSON.stringify(base)}

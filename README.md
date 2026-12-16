@@ -16,16 +16,17 @@ Dann im Browser `http://localhost:8000` öffnen. `index.html` lässt sich auch p
 
 | Bereich | Was passiert |
 |---|---|
-| **Erster Start** | Fragt Ernährung und Unverträglichkeiten ab und zeigt einen Datenschutz-Hinweis |
+| **Erster Start** | Fragt Ernährung, Portionen und Unverträglichkeiten ab, holt die Einwilligung für die KI ein |
+| **Erinnerungen** | Oben auf „Heute“ steht, was heute oder morgen abläuft oder schon abgelaufen ist, mit „Rezepte dafür“. Eine Zahl am Vorrat-Tab zeigt die Anzahl. Nur in der App, keine Push-Nachrichten |
 | **Tagesfokus** | Einmal pro Tag: Einkaufen ja/nein, Zeit, Lust auf (leicht/herzhaft/süß) |
 | **Heute** | Rezepte „Ohne Einkauf“ und „Mit Einkauf“, sortiert nach Vorrat, Ablaufdatum, Zeit, Geschmack und Gelerntem |
 | **Wunsch-Suche** | Beim Tippen erscheinen sofort passende eigene Rezepte, „Vorschlagen“ lässt die KI neue erfinden |
-| **Rezept** | Fehlende Zutaten auf die Einkaufsliste, mit KI anpassen („vegan“, „für 4 Personen“ …), merken (♡), KI-Bild bzw. passendes Foto |
+| **Rezept** | Portionen mit −/+ ändern (Mengen werden umgerechnet), fehlende Zutaten auf die Einkaufsliste, mit KI anpassen („vegan“, „für 4 Personen“ …), merken (♡), KI-Bild bzw. passendes Foto |
 | **Gekocht** | Bewertung und Aufwand trainieren die Empfehlungen, verbrauchte Mengen werden abgezogen (200 g Feta − 80 g = 120 g) |
 | **Vorrat** | Mit Menge eingeben („200 g Feta“), Haltbarkeit wird geschätzt und zählt täglich herunter. Antippen öffnet den Artikel: Menge und Ablaufdatum von Hand ändern, „Aufgebraucht“ oder „Weggeworfen“ |
 | **Foto-Scan** | Foto vom Kühlschrank oder Einkauf: Die KI erkennt alles und liest lesbare MHDs, die Liste lässt sich per Häkchen korrigieren und ergänzen |
 | **Einkauf** | Liste nach Kategorien, Teilen, Einkauf scannen hakt Gekauftes automatisch ab |
-| **Profil** | Ernährung, Unverträglichkeiten, Supermärkte, Lieblingsgerichte, gemerkte Rezepte, Gelerntes |
+| **Profil** | Ernährung, Unverträglichkeiten, Portionen („Ich koche meistens für“), Supermärkte, Lieblingsgerichte, gemerkte Rezepte, Gelerntes |
 | **Sichern & Synchronisieren** | Im Profil: Geräte per Sync-Code oder Link verbinden (ohne Konto, verschlüsselt), Backup als Datei herunterladen und laden |
 | **Bilanz** | Unten im Profil: gerettete Lebensmittel, gesparte Euro, Verwertungsquote und Weggeworfenes – pro Monat oder insgesamt |
 
@@ -53,6 +54,10 @@ Dann im Browser `http://localhost:8000` öffnen. `index.html` lässt sich auch p
 - **Allergieprüfung über Zutatennamen** ersetzt keine eigene Prüfung.
 - **Daten sind nur auf einem Gerät.** Es gibt keine Synchronisierung.
 
+## Rechtliches
+
+`impressum.html` und `datenschutz.html` sind **Entwürfe**. Vor dem Veröffentlichen die orange markierten Platzhalter ausfüllen: Name, Anschrift, E-Mail, Hochschule. Die Texte ersetzen keine Rechtsberatung. Kommen neue Dienste dazu, muss die Datenschutzerklärung angepasst werden.
+
 ## Online stellen
 
 Der API-Schlüssel darf nicht im Browser-Code stehen, sonst kann ihn jeder auslesen. Dafür gibt es `server/worker.js`, einen kleinen Cloudflare Worker, der den Schlüssel geheim hält:
@@ -76,6 +81,8 @@ Danach lässt sich Klara auf dem Handy über *Teilen → Zum Home-Bildschirm* wi
 
 ```
 index.html            Gerüst der Seite, lädt CSS und Skripte
+impressum.html        Impressum (Entwurf mit Platzhaltern)
+datenschutz.html      Datenschutzerklärung (Entwurf mit Platzhaltern)
 css/style.css         Gestaltung (hell & dunkel)
 js/data.js            Feste Daten: Haltbarkeiten, Preise, Rezepte, Allergene
 js/state.js           Hilfsfunktionen, Mengen-Rechnung, Zustand & Speicherung

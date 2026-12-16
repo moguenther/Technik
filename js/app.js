@@ -13,9 +13,13 @@ const TABS = [['heute', 'Heute'], ['vorrat', 'Vorrat'], ['einkauf', 'Einkauf'], 
 const VIEWS = { heute: viewHeute, vorrat: viewVorrat, einkauf: viewEinkauf, profil: viewProfil };
 
 function render() {
-  $('navtabs').innerHTML = TABS.map(([id, label]) => `<button class="${ui.tab === id ? 'on' : ''}" onclick="go('${id}')">${label}</button>`).join('');
-  $('tabbar').innerHTML = TABS.map(([id, label]) => `<button class="${ui.tab === id ? 'on' : ''}" onclick="go('${id}')">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</svg>${label}</button>`).join('');
+  // Zahl am Vorrat-Tab: was heute/morgen abläuft oder abgelaufen ist
+  const urgent = urgentItems().length;
+  const badge = id => id === 'vorrat' && urgent ? `<span class="tab-badge" aria-label="${urgent} laufen bald ab">${urgent}</span>` : '';
+  const current = id => ui.tab === id ? 'class="on" aria-current="page"' : '';
+  $('navtabs').innerHTML = TABS.map(([id, label]) => `<button ${current(id)} onclick="go('${id}')">${label}${badge(id)}</button>`).join('');
+  $('tabbar').innerHTML = TABS.map(([id, label]) => `<button ${current(id)} onclick="go('${id}')">
+    <span class="tab-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id]}</svg>${badge(id)}</span>${label}</button>`).join('');
   TABS.forEach(([id]) => { $(`view-${id}`).hidden = id !== ui.tab; });
   $(`view-${ui.tab}`).innerHTML = VIEWS[ui.tab]();
   if (ui.tab === 'heute') renderWishMatches();

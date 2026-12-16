@@ -91,6 +91,37 @@ function addQty(a, b, name) {
   return formatQty(toGrams(qa, name) + toGrams(qb, name), qa, name);
 }
 
+/* ---------- Portionen ----------
+   Mengen in Rezepten gelten für r.servings Personen (eigene Rezepte: 2).
+   scaleAmount rechnet z. B. "150 g" für 2 → "300 g" für 4 Personen um. */
+const BASE_SERVINGS = 2;
+const FRACTIONS = { '½': .5, '¼': .25, '¾': .75 };
+const servingsOf = r => r.servings || BASE_SERVINGS;
+const PLURAL = { Zehe: 'Zehen', Prise: 'Prisen', Dose: 'Dosen', Scheibe: 'Scheiben', Packung: 'Packungen', Becher: 'Becher' };
+const SINGULAR = Object.fromEntries(Object.entries(PLURAL).map(([s, p]) => [p, s]));
+
+// halves = Hälften erlaubt (nur wenn das Rezept selbst mit ½ rechnet – 7½ Eier gibt es nicht)
+function niceNumber(v, unit, halves) {
+  if (/^(g|ml)$/i.test(unit)) return String(v >= 100 ? Math.round(v / 10) * 10 : Math.round(v / 5) * 5 || Math.round(v));
+  if (!halves) return String(Math.max(1, Math.round(v)));
+  const r = Math.round(v * 2) / 2;                 // auf halbe Stücke runden
+  if (r === 0) return '¼';
+  const whole = Math.floor(r);
+  return r % 1 ? `${whole || ''}½` : String(whole);
+}
+
+function scaleAmount(text, factor) {
+  if (!text || Math.abs(factor - 1) < 0.01) return text;
+  const m = String(text).match(/^(je\s+)?(\d+(?:[.,]\d+)?|[½¼¾])(\s*)(.*)$/i);
+  if (!m) return text;                             // "etwas", "nach Geschmack" bleiben
+  const value = FRACTIONS[m[2]] ?? parseFloat(m[2].replace(',', '.'));
+  const unit = m[4].split(/\s+/)[0] || '';
+  const scaled = value * factor;
+  // Einzahl/Mehrzahl anpassen: 1 Zehe, 2 Zehen
+  const rest = m[4].replace(/^(\S+)/, w => scaled > 1 ? (PLURAL[w] || w) : (SINGULAR[w] || w));
+  return `${m[1] || ''}${niceNumber(scaled, unit, value % 1 !== 0)}${m[3] || ' '}${rest}`.trim();
+}
+
 // Wert in Euro für eine Menge in Gramm
 const valueOf = (name, grams) => grams / 1000 * pricePerKg(name);
 const euro = v => v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
@@ -122,7 +153,7 @@ function defaults() {
   const item = (name, days, amount = '') => ({ id: uid(), name, amount, icon: lookupShelf(name).icon, expires: isoIn(days) });
   return {
     onboarded: false,
-    profile: { diet: 'vegetarisch', allergies: [], favorites: ['Shakshuka', 'Kürbis-Risotto'], markets: ['REWE', 'EDEKA', 'ALDI', 'LIDL'] },
+    profile: { diet: 'vegetarisch', allergies: [], servings: 2, favorites: ['Shakshuka', 'Kürbis-Risotto'], markets: ['REWE', 'EDEKA', 'ALDI', 'LIDL'] },
     fridge: [item('Feta', 1, '200 g'), item('Cherrytomaten', 2, '250 g'), item('Zucchini', 4, '2 Stück'), item('Eier', 14, '6 Stück'),
       item('Zwiebeln', 20), item('Knoblauch', 27)],
     shopping: [

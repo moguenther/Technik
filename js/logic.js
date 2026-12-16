@@ -24,9 +24,12 @@ const findOffer = name => OFFERS.find(o => state.profile.markets.includes(o.mark
 const pool = () => [...RECIPES, ...state.saved.filter(s => s.ai)];
 const findRecipe = id => [...state.ai.recipes, ...pool()].find(r => r.id === id);
 
-function analyze(r) {
+// servings = für wie viele Personen gekocht wird (Mengen werden entsprechend umgerechnet)
+function analyze(r, servings = state.profile.servings) {
+  const f = servings / servingsOf(r);
   const have = [], used = new Map(), missing = [], rescue = new Set();
-  r.ing.forEach(([name, amount]) => {
+  r.ing.forEach(([name, base]) => {
+    const amount = scaleAmount(base, f);
     const item = state.fridge.find(f => matches(name, f.name));
     if (item) { have.push(name); used.set(item.id, { item, need: amount }); if (daysLeft(item) <= 2) rescue.add(item.name); }
     else if (!PANTRY.some(p => lc(name).includes(p))) missing.push({ name, amount, offer: findOffer(name) });

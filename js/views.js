@@ -9,19 +9,22 @@ function closeSheet() { sheet.close(); }
 sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
 sheet.addEventListener('close', () => { scan = []; });
 
-function seg(btn) { btn.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn)); }
+function seg(btn) { btn.parentNode.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b === btn); b.setAttribute('aria-pressed', b === btn); }); }
 const segVal = id => document.querySelector(`#${id} .on`)?.dataset.v;
 const segHTML = (id, options, current, cls = '') => `<div class="seg ${cls}" id="${id}">${options.map(([v, label]) =>
-  `<button type="button" data-v="${v}" class="${String(v) === String(current) ? 'on' : ''}" onclick="seg(this)">${label}</button>`).join('')}</div>`;
+  `<button type="button" data-v="${v}" class="${String(v) === String(current) ? 'on' : ''}" aria-pressed="${String(v) === String(current)}" onclick="seg(this)">${label}</button>`).join('')}</div>`;
 
 // Häkchen in Listen umschalten (Zeile wird ausgegraut)
 function tick(btn) {
   const on = btn.classList.toggle('on');
+  btn.setAttribute('aria-pressed', on);
   btn.textContent = on ? '✓' : '';
   btn.closest('.row').classList.toggle('off', !on);
 }
 
-const PRIVACY = 'Für Rezeptvorschläge und die Foto-Erkennung werden Vorrat, Wünsche und Fotos an die KI von Google gesendet. Alle anderen Daten bleiben nur in diesem Browser.';
+const PRIVACY = 'Für Rezeptvorschläge, Anpassungen und die Foto-Erkennung werden Vorrat, Wünsche, Unverträglichkeiten und Fotos an die KI von Google gesendet – nur wenn du die Funktion selbst auslöst. Alle anderen Daten bleiben in diesem Browser.';
+const SERVING_OPTIONS = [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6+']];
+const LEGAL_LINKS = '<a href="datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a>';
 
 function openOnboarding() {
   const p = state.profile;
@@ -32,10 +35,13 @@ function openOnboarding() {
       <p class="sub">Ich schlage dir Rezepte aus deinem Vorrat vor, damit weniger im Müll landet. Zwei kurze Fragen vorab.</p>
       <p class="group-label">Wie ernährst du dich?</p>
       ${segHTML('ob-diet', DIETS.map(d => [d, DIET_LABEL[d]]), p.diet)}
+      <p class="group-label">Für wie viele kochst du meistens?</p>
+      ${segHTML('ob-servings', SERVING_OPTIONS, p.servings)}
       <p class="group-label">Verträgst du etwas nicht?</p>
       <div class="chips" id="ob-allergies">${Object.entries(ALLERGIES).map(([k, v]) =>
         `<button type="button" class="chip ${p.allergies.includes(k) ? 'on' : ''}" data-v="${k}" onclick="this.classList.toggle('on')">${v.label}</button>`).join('')}</div>
       <p class="note">🔒 ${PRIVACY}</p>
+      <p class="hint">Mit „Weiter“ willigst du ein, dass diese Angaben für die KI-Funktionen an Google übermittelt werden. Mehr in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
       <button class="btn lg block" style="margin-top:28px" onclick="finishOnboarding()">Weiter</button>
       <div class="center"><button class="btn plain" onclick="openConnect()">Schon auf einem anderen Gerät? Verbinden</button></div>
     </div>`);
@@ -43,6 +49,7 @@ function openOnboarding() {
 
 function finishOnboarding() {
   state.profile.diet = segVal('ob-diet');
+  state.profile.servings = +segVal('ob-servings') || 2;
   state.profile.allergies = [...document.querySelectorAll('#ob-allergies .on')].map(b => b.dataset.v);
   state.onboarded = true;
   save(); render(); openFocus();
@@ -65,6 +72,13 @@ function openFocus() {
 function saveFocus() {
   state.focus = { shop: segVal('q-shop'), time: +segVal('q-time'), mood: segVal('q-mood'), date: todayISO() };
   save(); closeSheet(); go('heute');
+}
+
+// Portionen im offenen Rezept ändern – Scroll-Position bleibt
+function setServings(id, n) {
+  const top = sheet.scrollTop;
+  openRecipe(id, Math.min(12, Math.max(1, n)));
+  sheet.scrollTop = top;
 }
 
 function openItem(id) {
@@ -99,10 +113,13 @@ function openItem(id) {
     </div>`);
 }
 
-function openRecipe(id) {
+// servings: für wie viele gekocht wird – Standard aus dem Profil, im Rezept mit −/+ änderbar
+function openRecipe(id, servings = state.profile.servings) {
   const r = findRecipe(id);
   if (!r) return;
-  const a = analyze(r);
+  ui.servings = servings;
+  const a = analyze(r, servings);
+  const f = servings / servingsOf(r);
   const meta = [DIET_LABEL[recipeDiet(r)], `${r.time} Min`, r.kcal && `${r.kcal} kcal`, r.price].filter(Boolean).join(' · ');
   openSheet(`
     <div class="sh">
@@ -116,12 +133,21 @@ function openRecipe(id) {
       ${r.desc ? `<p class="sub">${esc(r.desc)}</p>` : ''}
       ${r.why ? `<p class="note">${r.ai ? '✨ ' : ''}${esc(r.why)}</p>` : ''}
 
+      <div class="portions card">
+        <div class="grow"><div class="t">Portionen</div><div class="s">${servings === state.profile.servings ? 'Wie in deinem Profil' : `Profil: ${state.profile.servings}`}</div></div>
+        <div class="stepper">
+          <button onclick="setServings('${r.id}', ${servings - 1})" ${servings <= 1 ? 'disabled' : ''} aria-label="Eine Portion weniger">−</button>
+          <span class="count" aria-live="polite">${servings}</span>
+          <button onclick="setServings('${r.id}', ${servings + 1})" ${servings >= 12 ? 'disabled' : ''} aria-label="Eine Portion mehr">+</button>
+        </div>
+      </div>
+
       <p class="group-label">Mit KI anpassen</p>
       <form class="row-form" onsubmit="event.preventDefault();adaptRecipe('${r.id}', this.n.value)">
-        <input class="field" name="n" placeholder="z. B. ohne Feta, für 4 Personen" autocomplete="off">
+        <input class="field" name="n" placeholder="z. B. ohne Feta, mit Reis statt Nudeln" autocomplete="off">
         <button class="btn lg secondary" id="adapt-btn">Anpassen</button>
       </form>
-      <div class="chips mt-s">${['Vegan machen', 'Für 4 Personen', 'Schneller', 'Mit dem, was ich habe'].map(w =>
+      <div class="chips mt-s">${['Vegan machen', 'Günstiger', 'Schneller', 'Mit dem, was ich habe'].map(w =>
         `<button class="chip" onclick="adaptRecipe('${r.id}', '${w}')">${w}</button>`).join('')}</div>
       <div class="mt-s" id="adapt-progress"></div>
 
@@ -130,8 +156,8 @@ function openRecipe(id) {
         <div class="list">${a.missing.map(m => `<div class="row"><span class="grow t">${esc(m.name)}</span>
           ${m.offer ? `<span class="badge">${m.offer.market} ${m.offer.discount}</span>` : ''}<span class="s">${esc(m.amount)}</span></div>`).join('')}</div>
         <button class="btn lg block mt" onclick="addMissing('${r.id}')">Auf die Einkaufsliste</button>` : ''}
-      <p class="group-label">Zutaten</p>
-      <div class="list">${r.ing.map(([n, amt]) => `<div class="row"><span class="grow t">${esc(n)}</span><span class="s">${esc(amt)}</span></div>`).join('')}</div>
+      <p class="group-label">Zutaten für ${servings} ${servings === 1 ? 'Person' : 'Personen'}</p>
+      <div class="list">${r.ing.map(([n, amt]) => `<div class="row"><span class="grow t">${esc(n)}</span><span class="s">${esc(scaleAmount(amt, f))}</span></div>`).join('')}</div>
       <p class="group-label">Zubereitung</p>
       <ol class="steps">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
 
@@ -147,7 +173,7 @@ function openRecipe(id) {
             const on = c ? true : daysLeft(i) <= 7;
             const info = c ? (c.rest ? `−${need} · bleibt ${c.rest}` : 'wird aufgebraucht') : (on ? 'wird entfernt' : 'bleibt im Vorrat');
             return `
-            <div class="row ${on ? '' : 'off'}"><button class="check ${on ? 'on' : ''}" data-id="${i.id}" onclick="tick(this)" aria-label="Verbraucht">${on ? '✓' : ''}</button>
+            <div class="row ${on ? '' : 'off'}"><button class="check ${on ? 'on' : ''}" data-id="${i.id}" onclick="tick(this)" aria-label="${esc(i.name)} verbraucht" aria-pressed="${on}">${on ? '✓' : ''}</button>
             <span class="icon">${i.icon}</span><div class="grow"><div class="t">${esc(i.name)}</div><div class="s">${esc(info)}</div></div>
             ${daysLeft(i) <= 3 ? '<span class="badge ok">Gerettet</span>' : ''}</div>`; }).join('')}</div>` : ''}
         <button class="btn lg block mt" onclick="saveFeedback('${r.id}')">Speichern</button>
@@ -161,7 +187,7 @@ function openRecipe(id) {
 // Bild eines Rezepts: KI-Bild (falls erzeugt), sonst passendes Foto, sonst Emoji
 function thumbHTML(r) {
   const src = imgCache[r.id] || (r.img ? IMG(r.img) : '');
-  return `${MOOD_ICON[r.mood] || '🍽️'}${src ? `<img src="${src}" alt="" loading="lazy" onerror="this.remove()">` : ''}${imgCache[r.id] ? '<span class="ai-tag">✨ KI-Bild</span>' : ''}`;
+  return `${MOOD_ICON[r.mood] || '🍽️'}${src ? `<img src="${src}" alt="${esc(r.title)}" loading="lazy" onerror="this.remove()">` : ''}${imgCache[r.id] ? '<span class="ai-tag">✨ KI-Bild</span>' : ''}`;
 }
 
 function recipeCard({ r, a }) {
@@ -201,6 +227,50 @@ function renderWishMatches() {
     : `<p class="hint" style="margin-top:14px">Keine eigenen Rezepte zu „${esc(wish)}“ – mit „Vorschlagen“ erfindet die KI welche.</p>`;
 }
 
+/* ---------- Erinnerungen (nur in der App) ----------
+   Beim Öffnen zeigt "Heute" oben, was heute/morgen abläuft oder schon abgelaufen ist.
+   "Später" blendet die Karte bis morgen aus – außer es kommt etwas Neues dazu. */
+const urgentItems = () => state.fridge.filter(i => daysLeft(i) <= 1).sort(byDays);
+
+function reminderCard() {
+  const items = urgentItems();
+  const key = items.map(i => i.id).join();
+  if (!items.length || (state.reminder?.date === todayISO() && state.reminder?.key === key)) return '';
+  const expired = items.filter(i => daysLeft(i) < 0), fresh = items.filter(i => daysLeft(i) >= 0);
+  const when = d => d < 0 ? 'abgelaufen' : d === 0 ? 'läuft heute ab' : 'läuft morgen ab';
+  return `
+    <section class="sec card reminder" role="status">
+      <div class="pad">
+        <p class="eyebrow warn">⏰ Erinnerung</p>
+        <h2 class="st">${fresh.length ? `${fresh.length === 1 ? esc(fresh[0].name) + ' ' + when(daysLeft(fresh[0])) : `${fresh.length} Lebensmittel laufen bald ab`}` : 'Abgelaufen – noch da?'}</h2>
+        <p class="sub">${fresh.length ? 'Koch heute etwas damit, dann landet nichts im Müll.' : 'Tipp an, ob du es noch verbraucht oder weggeworfen hast.'}</p>
+      </div>
+      <div class="list">${items.map(i => { const d = daysLeft(i); return `
+        <button class="row" onclick="openItem('${i.id}')">
+          <span class="icon">${i.icon}</span>
+          <div class="grow" style="text-align:left"><div class="t">${esc(i.name)}</div>
+            <div class="s"><i class="dot" style="background:${dotColor(d)}"></i>${when(d)}${i.amount ? ` · ${esc(i.amount)}` : ''}</div></div>
+          <span class="chev">›</span>
+        </button>`; }).join('')}</div>
+      <div class="pad row-form">
+        ${fresh.length ? `<button class="btn lg" style="flex:1" onclick="useUp()">Rezepte dafür</button>` : ''}
+        <button class="btn lg secondary" style="flex:1" onclick="dismissReminder()">Später</button>
+      </div>
+    </section>`;
+}
+
+// Zeigt passende eigene Rezepte zu den Zutaten, die bald ablaufen
+function useUp() {
+  state.ai.wish = urgentItems().filter(i => daysLeft(i) >= 0).map(i => i.name).join(' ');
+  save(); render();
+  $('wish-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function dismissReminder() {
+  state.reminder = { date: todayISO(), key: urgentItems().map(i => i.id).join() };
+  save(); render();
+}
+
 function setWish(w) { state.ai.wish = w; generate(); }
 
 function viewHeute() {
@@ -232,13 +302,14 @@ function viewHeute() {
     <button class="focus-pill" onclick="openFocus()">
       ${f.shop === 'home' ? 'Ohne Einkauf' : 'Mit Einkauf'} · ${f.time === 45 ? '45+' : f.time} Min · ${MOODS[f.mood]}<span>Ändern</span>
     </button>
+    ${reminderCard()}
 
     ${expiring.length ? section('Läuft bald ab', '', `<div class="hscroll">${expiring.map(i => { const d = daysLeft(i); return `
       <button class="chip" onclick="openItem('${i.id}')"><i class="dot" style="background:${dotColor(d)}"></i>${i.icon} ${esc(i.name)}
       <span class="small">${d < 0 ? 'abgelaufen' : d === 0 ? 'heute' : d === 1 ? 'morgen' : `${d} Tage`}</span></button>`; }).join('')}</div>`,
       `<button class="btn plain" onclick="go('vorrat')">Vorrat</button>`) : ''}
 
-    <section class="sec card pad">
+    <section class="sec card pad" id="wish-section">
       <h2 class="st">Worauf hast du Lust?</h2>
       <p class="sub">Passende Rezepte erscheinen beim Tippen – mit „Vorschlagen“ erfindet die KI neue dazu.</p>
       <form class="row-form mt" onsubmit="event.preventDefault();generate()">
@@ -308,7 +379,7 @@ function viewEinkauf() {
       <div class="progress"><i style="width:${(done / list.length) * 100}%"></i></div>
       ${order.map(c => `<p class="group-label">${c}</p><div class="list">${groups[c].map(i => `
         <div class="row ${i.done ? 'done' : ''}">
-          <button class="check ${i.done ? 'on' : ''}" onclick="toggleShop('${i.id}')" aria-label="Erledigt">${i.done ? '✓' : ''}</button>
+          <button class="check ${i.done ? 'on' : ''}" onclick="toggleShop('${i.id}')" aria-label="${esc(i.name)} erledigt" aria-pressed="${i.done}">${i.done ? '✓' : ''}</button>
           <div class="grow"><div class="t">${esc(i.name)}</div>${i.amount || i.source ? `<div class="s">${esc([i.amount, i.source].filter(Boolean).join(' · '))}</div>` : ''}</div>
           <button class="x" onclick="removeShop('${i.id}')" aria-label="Entfernen">×</button>
         </div>`).join('')}</div>`).join('')}
@@ -360,14 +431,18 @@ function viewProfil() {
     <p class="sub">Damit Klara Rezepte findet, die zu dir passen.</p>
 
     <p class="group-label">Ernährung</p>
-    <div class="seg">${DIETS.map(d => `<button class="${p.diet === d ? 'on' : ''}" onclick="setDiet('${d}')">${DIET_LABEL[d]}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="Ernährung">${DIETS.map(d => `<button class="${p.diet === d ? 'on' : ''}" aria-pressed="${p.diet === d}" onclick="setDiet('${d}')">${DIET_LABEL[d]}</button>`).join('')}</div>
 
     <p class="group-label">Unverträglichkeiten</p>
-    <div class="chips">${Object.entries(ALLERGIES).map(([k, v]) => `<button class="chip ${p.allergies.includes(k) ? 'on' : ''}" onclick="toggleIn('allergies','${k}')">${v.label}</button>`).join('')}</div>
+    <div class="chips">${Object.entries(ALLERGIES).map(([k, v]) => `<button class="chip ${p.allergies.includes(k) ? 'on' : ''}" aria-pressed="${p.allergies.includes(k)}" onclick="toggleIn('allergies','${k}')">${v.label}</button>`).join('')}</div>
     <p class="hint">Erkannt wird über die Zutatennamen – bitte Rezepte trotzdem selbst prüfen.</p>
 
     <p class="group-label">Supermärkte</p>
-    <div class="chips">${MARKETS.map(mk => `<button class="chip ${p.markets.includes(mk) ? 'on' : ''}" onclick="toggleIn('markets','${mk}')">${mk}</button>`).join('')}</div>
+    <div class="chips">${MARKETS.map(mk => `<button class="chip ${p.markets.includes(mk) ? 'on' : ''}" aria-pressed="${p.markets.includes(mk)}" onclick="toggleIn('markets','${mk}')">${mk}</button>`).join('')}</div>
+
+    <p class="group-label">Ich koche meistens für</p>
+    ${segHTML('pf-servings', SERVING_OPTIONS, Math.min(6, p.servings)).replace(/onclick="seg\(this\)"/g, 'onclick="seg(this);setDefaultServings(+this.dataset.v)"')}
+    <p class="hint">Rezepte zeigen die Mengen dann für diese Anzahl – im Rezept kannst du sie jederzeit ändern.</p>
 
     <p class="group-label">Lieblingsgerichte</p>
     ${p.favorites.length ? `<div class="chips">${p.favorites.map((f, i) => `<span class="chip">${esc(f)}<button onclick="removeFav(${i})" aria-label="Entfernen">×</button></span>`).join('')}</div>` : ''}
@@ -408,6 +483,7 @@ function viewProfil() {
         ${segHTML('img-toggle', [[1, 'An'], [0, 'Aus']], state.ai.images ? 1 : 0).replace(/onclick="seg\(this\)"/g, 'onclick="seg(this);setImages(+this.dataset.v)"')}</div>
       <p class="small" style="margin-top:8px">${imageStatus()}</p>
     </div>
-    <p class="hint">🔒 ${PRIVACY}</p>
-    ${viewStats()}`;
+    <p class="hint">🔒 ${PRIVACY} <a href="datenschutz.html">Mehr erfahren</a></p>
+    ${viewStats()}
+    <p class="footer-links">${LEGAL_LINKS}</p>`;
 }

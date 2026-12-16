@@ -88,9 +88,11 @@ function addOffer(idx) {
   if (addShop(o.name, o.price, `${o.market} ${o.discount}`)) { toast(`${o.name} hinzugefügt`); save(); render(); }
 }
 
+function setDefaultServings(n) { state.profile.servings = n; save(); render(); toast(`Rezepte jetzt für ${n} ${n === 1 ? 'Person' : 'Personen'}`); }
+
 function addMissing(id) {
   const r = findRecipe(id);
-  const added = analyze(r).missing.filter(m => addShop(m.name, m.amount, r.title)).length;
+  const added = analyze(r, ui.servings).missing.filter(m => addShop(m.name, m.amount, r.title)).length;
   toast(added ? `${added} ${added === 1 ? 'Zutat' : 'Zutaten'} auf der Einkaufsliste` : 'Steht schon alles auf der Liste');
   save(); closeSheet(); render();
 }
@@ -142,7 +144,7 @@ function saveFeedback(id) {
   // Verbrauchte Mengen abziehen – was leer ist, fliegt aus dem Vorrat
   const usedIds = [...document.querySelectorAll('#fb-used .check.on')].map(b => b.dataset.id);
   let emptied = 0, reduced = 0, rescued = 0;
-  analyze(r).used.filter(u => usedIds.includes(u.item.id)).forEach(({ item, need }) => {
+  analyze(r, ui.servings).used.filter(u => usedIds.includes(u.item.id)).forEach(({ item, need }) => {
     const c = consume(item, need);
     const kind = usedKind(item);
     if (kind === 'gerettet') rescued++;
