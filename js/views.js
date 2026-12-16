@@ -440,6 +440,10 @@ function viewProfil() {
     <p class="group-label">Supermärkte</p>
     <div class="chips">${MARKETS.map(mk => `<button class="chip ${p.markets.includes(mk) ? 'on' : ''}" aria-pressed="${p.markets.includes(mk)}" onclick="toggleIn('markets','${mk}')">${mk}</button>`).join('')}</div>
 
+    <p class="group-label">Darstellung</p>
+    ${segHTML('pf-theme', [['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']], p.theme || 'auto').replace(/onclick="seg\(this\)"/g, 'onclick="seg(this);setTheme(this.dataset.v)"')}
+    <p class="hint">„Automatisch“ folgt der Einstellung deines Geräts.</p>
+
     <p class="group-label">Ich koche meistens für</p>
     ${segHTML('pf-servings', SERVING_OPTIONS, Math.min(6, p.servings)).replace(/onclick="seg\(this\)"/g, 'onclick="seg(this);setDefaultServings(+this.dataset.v)"')}
     <p class="hint">Rezepte zeigen die Mengen dann für diese Anzahl – im Rezept kannst du sie jederzeit ändern.</p>

@@ -88,6 +88,8 @@ function addOffer(idx) {
   if (addShop(o.name, o.price, `${o.market} ${o.discount}`)) { toast(`${o.name} hinzugefügt`); save(); render(); }
 }
 
+function setTheme(t) { state.profile.theme = t; applyTheme(t); save(); }
+
 function setDefaultServings(n) { state.profile.servings = n; save(); render(); toast(`Rezepte jetzt für ${n} ${n === 1 ? 'Person' : 'Personen'}`); }
 
 function addMissing(id) {

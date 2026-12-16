@@ -13,6 +13,7 @@ const TABS = [['heute', 'Heute'], ['vorrat', 'Vorrat'], ['einkauf', 'Einkauf'], 
 const VIEWS = { heute: viewHeute, vorrat: viewVorrat, einkauf: viewEinkauf, profil: viewProfil };
 
 function render() {
+  applyTheme(state.profile.theme);
   // Zahl am Vorrat-Tab: was heute/morgen abläuft oder abgelaufen ist
   const urgent = urgentItems().length;
   const badge = id => id === 'vorrat' && urgent ? `<span class="tab-badge" aria-label="${urgent} laufen bald ab">${urgent}</span>` : '';

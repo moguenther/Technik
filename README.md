@@ -36,7 +36,7 @@ Danach `http://localhost:8000` öffnen.
 | **Vorrat** | Mit Menge eingeben („200 g Feta“), Haltbarkeit wird geschätzt und zählt täglich herunter. Antippen öffnet den Artikel: Menge und Ablaufdatum von Hand ändern, „Aufgebraucht“ oder „Weggeworfen“ |
 | **Foto-Scan** | Foto vom Kühlschrank oder Einkauf: Die KI erkennt alles und liest lesbare MHDs, die Liste lässt sich per Häkchen korrigieren und ergänzen |
 | **Einkauf** | Liste nach Kategorien, Teilen, Einkauf scannen hakt Gekauftes automatisch ab |
-| **Profil** | Ernährung, Unverträglichkeiten, Portionen („Ich koche meistens für“), Supermärkte, Lieblingsgerichte, gemerkte Rezepte, Gelerntes |
+| **Profil** | Darstellung (Automatisch/Hell/Dunkel), Ernährung, Unverträglichkeiten, Portionen („Ich koche meistens für“), Supermärkte, Lieblingsgerichte, gemerkte Rezepte, Gelerntes |
 | **Sichern & Synchronisieren** | Im Profil: Geräte per Sync-Code oder Link verbinden (ohne Konto, verschlüsselt), Backup als Datei herunterladen und laden |
 | **Bilanz** | Unten im Profil: gerettete Lebensmittel, gesparte Euro, Verwertungsquote und Weggeworfenes – pro Monat oder insgesamt |
 
@@ -94,6 +94,7 @@ index.html            Gerüst der Seite, lädt CSS und Skripte
 impressum.html        Impressum (Entwurf mit Platzhaltern)
 datenschutz.html      Datenschutzerklärung (Entwurf mit Platzhaltern)
 css/style.css         Gestaltung (hell & dunkel)
+js/theme.js           Hell/Dunkel-Umschaltung (lädt zuerst, kein Aufblitzen)
 js/data.js            Feste Daten: Haltbarkeiten, Preise, Rezepte, Allergene
 js/state.js           Hilfsfunktionen, Mengen-Rechnung, Zustand & Speicherung
 js/logic.js           Rezept-Logik: Ernährung, Allergene, Sortierung

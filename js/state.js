@@ -153,7 +153,7 @@ function defaults() {
   const item = (name, days, amount = '') => ({ id: uid(), name, amount, icon: lookupShelf(name).icon, expires: isoIn(days) });
   return {
     onboarded: false,
-    profile: { diet: 'vegetarisch', allergies: [], servings: 2, favorites: ['Shakshuka', 'Kürbis-Risotto'], markets: ['REWE', 'EDEKA', 'ALDI', 'LIDL'] },
+    profile: { diet: 'vegetarisch', allergies: [], servings: 2, theme: 'auto', favorites: ['Shakshuka', 'Kürbis-Risotto'], markets: ['REWE', 'EDEKA', 'ALDI', 'LIDL'] },
     fridge: [item('Feta', 1, '200 g'), item('Cherrytomaten', 2, '250 g'), item('Zucchini', 4, '2 Stück'), item('Eier', 14, '6 Stück'),
       item('Zwiebeln', 20), item('Knoblauch', 27)],
     shopping: [
