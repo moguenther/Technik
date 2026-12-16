@@ -4,11 +4,21 @@ Prototyp für *Aktuelle Themen 1*: eine Web-App, die aus dem eigenen Vorrat pass
 
 ## Starten
 
+**Einfach:** Im Ordner `V2` die Datei **„Klara öffnen.html“** doppelklicken. Sie öffnet die App im Browser.
+
+```
+V2/
+├── Klara öffnen.html   ← Startdatei (Doppelklick)
+└── Technik/            ← die eigentliche App (dieser Ordner = Git-Repository = Website)
+```
+
+Mit lokalem Server geht es auch, dann funktioniert zusätzlich der Offline-Modus. Dazu im Ordner `Technik` ausführen:
+
 ```bash
 python3 -m http.server 8000
 ```
 
-Dann im Browser `http://localhost:8000` öffnen. `index.html` lässt sich auch per Doppelklick öffnen. Offline-Modus und Installation als App funktionieren aber nur über `http://`.
+Danach `http://localhost:8000` öffnen.
 
 **KI-Zugang:** `config.example.js` als `config.local.js` kopieren und einen API-Schlüssel eintragen. Diese Datei ist nur für die lokale Nutzung gedacht. Alternativ den Schlüssel in der App unter *Profil → KI-Verbindung* eingeben. Mit *Verbindung testen* lässt sich prüfen, ob es klappt. `config.local.js` steht in `.gitignore` und landet nicht in Git.
 
