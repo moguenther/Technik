@@ -159,18 +159,27 @@ function migrateV7() {
   } catch { return null; }
 }
 
+// Ergänzt fehlende Felder (z. B. aus älteren Versionen, Backups oder einem anderen Gerät)
+function normalize(saved) {
+  const d = defaults();
+  return { ...d, ...saved, profile: { ...d.profile, ...saved.profile }, focus: { ...d.focus, ...saved.focus },
+    memory: { ...d.memory, ...saved.memory }, ai: { ...d.ai, ...saved.ai } };
+}
+
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (saved) {
-      const d = defaults();
-      return { ...d, ...saved, profile: { ...d.profile, ...saved.profile }, focus: { ...d.focus, ...saved.focus },
-        memory: { ...d.memory, ...saved.memory }, ai: { ...d.ai, ...saved.ai } };
-    }
+    if (saved) return normalize(saved);
   } catch {}
   return migrateV7() || defaults();
 }
 
 let state = load();
-const ui = { tab: 'heute', loading: false, adapting: false, aiStatus: '', statsAll: false };
-const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+const ui = { tab: 'heute', loading: false, adapting: false, aiStatus: '', statsAll: false, syncStatus: '', persisted: null };
+
+// Jede Änderung bekommt einen Zeitstempel – so weiß die Synchronisierung, welcher Stand neuer ist
+function save() {
+  state.updated = Date.now();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (typeof schedulePush === 'function') schedulePush();
+}

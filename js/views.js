@@ -37,6 +37,7 @@ function openOnboarding() {
         `<button type="button" class="chip ${p.allergies.includes(k) ? 'on' : ''}" data-v="${k}" onclick="this.classList.toggle('on')">${v.label}</button>`).join('')}</div>
       <p class="note">🔒 ${PRIVACY}</p>
       <button class="btn lg block" style="margin-top:28px" onclick="finishOnboarding()">Weiter</button>
+      <div class="center"><button class="btn plain" onclick="openConnect()">Schon auf einem anderen Gerät? Verbinden</button></div>
     </div>`);
 }
 
@@ -392,6 +393,8 @@ function viewProfil() {
       <div class="list">${state.history.slice(0, 5).map(h => `<div class="row"><span class="icon">${RATING[h.rating] || '🍽️'}</span>
         <div class="grow"><div class="t">${esc(h.title)}</div><div class="s">${esc(h.date)}</div></div></div>`).join('')}</div>` : ''}
     <div class="center"><button class="btn plain" onclick="resetMemory()">Gelerntes zurücksetzen</button></div>
+
+    ${syncSection()}
 
     <p class="group-label">KI-Verbindung</p>
     <div class="card pad">

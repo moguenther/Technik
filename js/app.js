@@ -39,5 +39,12 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 
 render();
 loadImages();
-if (!state.onboarded) openOnboarding();           // erster Start: Profil abfragen
+requestPersistence().then(render);
+if (checkSyncLink()) {}                            // Sync-Link geöffnet: erst verbinden
+else if (!state.onboarded) openOnboarding();      // erster Start: Profil abfragen
 else if (state.focus.date !== todayISO()) openFocus(); // danach einmal pro Tag: Tagesfokus
+
+// Synchronisierung: beim Start, beim Zurückkehren zur App und wenn das Netz wieder da ist
+pullSync();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullSync(); });
+addEventListener('online', () => pushSync());

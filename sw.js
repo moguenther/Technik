@@ -1,8 +1,8 @@
 // Service Worker: macht Klara installierbar und offline nutzbar.
 // Strategie "Netzwerk zuerst": immer die neueste Version laden, bei fehlendem Netz den Cache nutzen.
-const CACHE = 'klara-v2';
+const CACHE = 'klara-v3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './css/style.css',
-  ...['data', 'state', 'logic', 'ai', 'scan', 'actions', 'views', 'app'].map(f => `./js/${f}.js`)];
+  ...['data', 'state', 'logic', 'ai', 'scan', 'actions', 'sync', 'views', 'app'].map(f => `./js/${f}.js`), './config.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

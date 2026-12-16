@@ -10,7 +10,7 @@ python3 -m http.server 8000
 
 Dann im Browser `http://localhost:8000` öffnen. `index.html` lässt sich auch per Doppelklick öffnen. Offline-Modus und Installation als App funktionieren aber nur über `http://`.
 
-**KI-Zugang:** `config.example.js` als `config.local.js` kopieren und einen API-Schlüssel eintragen. Alternativ den Schlüssel in der App unter *Profil → KI-Verbindung* eingeben. Mit *Verbindung testen* lässt sich prüfen, ob es klappt. `config.local.js` steht in `.gitignore` und landet nicht in Git.
+**KI-Zugang:** `config.example.js` als `config.local.js` kopieren und einen API-Schlüssel eintragen. Diese Datei ist nur für die lokale Nutzung gedacht. Alternativ den Schlüssel in der App unter *Profil → KI-Verbindung* eingeben. Mit *Verbindung testen* lässt sich prüfen, ob es klappt. `config.local.js` steht in `.gitignore` und landet nicht in Git.
 
 ## Funktionen
 
@@ -26,6 +26,7 @@ Dann im Browser `http://localhost:8000` öffnen. `index.html` lässt sich auch p
 | **Foto-Scan** | Foto vom Kühlschrank oder Einkauf: Die KI erkennt alles und liest lesbare MHDs, die Liste lässt sich per Häkchen korrigieren und ergänzen |
 | **Einkauf** | Liste nach Kategorien, Teilen, Einkauf scannen hakt Gekauftes automatisch ab |
 | **Profil** | Ernährung, Unverträglichkeiten, Supermärkte, Lieblingsgerichte, gemerkte Rezepte, Gelerntes |
+| **Sichern & Synchronisieren** | Im Profil: Geräte per Sync-Code oder Link verbinden (ohne Konto, verschlüsselt), Backup als Datei herunterladen und laden |
 | **Bilanz** | Unten im Profil: gerettete Lebensmittel, gesparte Euro, Verwertungsquote und Weggeworfenes – pro Monat oder insgesamt |
 
 ## Wo KI eingesetzt wird und wo nicht
@@ -35,9 +36,13 @@ Dann im Browser `http://localhost:8000` öffnen. `index.html` lässt sich auch p
 - **Lernen aus Feedback:** einfache Gewichte. Eine Bewertung von 4–5 macht eine Geschmacksrichtung beliebter, „zu aufwendig“ bevorzugt schnelle Rezepte.
 - Auch KI-Rezepte laufen durch die Ernährungs- und Allergieprüfung der App. Ernährungsform und Allergene werden dabei aus den Zutatennamen abgeleitet.
 
-## Datenschutz
+## Datenschutz & Speicherung
 
-Vorrat, Wünsche und Fotos werden für KI-Funktionen an Google gesendet. Alle anderen Daten (Profil, Vorrat, Einkaufsliste, Verlauf) bleiben im `localStorage` des Browsers, auf keinem Server.
+- **Auf dem Gerät:** Alle Daten liegen im `localStorage` des Browsers, KI-Bilder in der IndexedDB. Beim nächsten Öffnen ist alles wieder da. Ablaufdaten werden als Datum gespeichert, die Resttage rechnet Klara jeden Tag neu.
+- **Dauerhaft:** Klara bittet den Browser, die Daten nicht von selbst zu löschen (`navigator.storage.persist()`). Safari löscht Website-Daten trotzdem nach 7 Tagen ohne Besuch. Das gilt nicht, wenn Klara auf dem Home-Bildschirm liegt.
+- **KI:** Vorrat, Wünsche und Fotos werden für die KI-Funktionen an Google gesendet.
+- **Synchronisierung (optional):** Der Stand wird im Browser mit AES-256 verschlüsselt. Der Schlüssel wird aus dem Sync-Code abgeleitet (PBKDF2). Der eigene Server speichert nur den verschlüsselten Block unter einer ID, die aus dem Code gehasht ist, und kann nichts mitlesen. Der API-Schlüssel wird nie synchronisiert.
+- **Konflikte:** Der zuletzt geänderte Stand gewinnt. Wer auf zwei Geräten gleichzeitig offline etwas ändert, behält nur die neuere Änderung.
 
 ## Grenzen des Prototyps
 
@@ -55,7 +60,15 @@ Der API-Schlüssel darf nicht im Browser-Code stehen, sonst kann ihn jeder ausle
 1. Auf [dash.cloudflare.com](https://dash.cloudflare.com) unter *Workers & Pages* einen Worker anlegen und den Inhalt von `server/worker.js` einfügen.
 2. Unter *Settings → Variables* das Secret `GEMINI_API_KEY` setzen. Optional `ALLOWED_ORIGIN` auf die Adresse der App setzen.
 3. Die App statisch hosten, z. B. mit GitHub Pages: alle Dateien außer `config.local.js` und `server/` hochladen.
-4. In der App unter *Profil → KI-Verbindung* die Worker-Adresse als „Eigener Server“ eintragen und das Schlüsselfeld leer lassen.
+4. Die Worker-Adresse in `config.js` eintragen (`proxy: 'https://klara.deinname.workers.dev'`) und hochladen. Dann funktionieren KI und Synchronisierung für alle sofort. Alternativ trägt man sie in der App unter *Profil → KI-Verbindung → Eigener Server* ein.
+
+### Synchronisierung einrichten
+
+1. In Cloudflare unter *Storage & Databases → KV* einen Namespace anlegen, z. B. `klara-sync`.
+2. Im Worker unter *Settings → Bindings → Add → KV namespace* diesen Namespace mit dem Variablennamen **`SYNC`** verbinden und neu deployen.
+3. In Klara: *Profil → Sichern & Synchronisieren → Synchronisierung einrichten*. Danach den Link teilen oder auf dem zweiten Gerät den Code eingeben.
+
+Der kostenlose Cloudflare-Plan reicht dafür: 1.000 Schreib- und 100.000 Lesevorgänge pro Tag.
 
 Danach lässt sich Klara auf dem Handy über *Teilen → Zum Home-Bildschirm* wie eine App installieren.
 
@@ -70,13 +83,15 @@ js/logic.js           Rezept-Logik: Ernährung, Allergene, Sortierung
 js/ai.js              Ladekreis, KI-Anbindung, KI-Bilder
 js/scan.js            Foto-Erkennung von Vorrat und Einkauf
 js/actions.js         Aktionen: Vorrat, Einkauf, Profil, Feedback, Statistik
+js/sync.js            Verschlüsselte Synchronisierung, Backup, dauerhafter Speicher
 js/views.js           Dialoge und Ansichten (HTML)
 js/app.js             Navigation und Start
-config.example.js     Vorlage für config.local.js (Schlüssel/Server)
+config.js             Öffentliche Einstellung: Adresse des eigenen Servers
+config.example.js     Vorlage für config.local.js (API-Schlüssel nur lokal)
 manifest.webmanifest  App-Name und Icons für die Installation
 sw.js                 Service Worker (offline nutzbar)
 icon-192/512.png      App-Icons
-server/worker.js      Server, der den KI-Schlüssel geheim hält
+server/worker.js      Server: hält den KI-Schlüssel geheim und speichert verschlüsselte Sync-Stände
 ```
 
 Die Skripte sind normale `<script>`-Dateien (keine Module), damit die App auch per Doppelklick ohne Server startet. Die Reihenfolge in `index.html` ist wichtig.
