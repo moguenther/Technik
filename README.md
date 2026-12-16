@@ -64,6 +64,14 @@ Danach `http://localhost:8000` öffnen.
 - **Allergieprüfung über Zutatennamen** ersetzt keine eigene Prüfung.
 - **Daten sind nur auf einem Gerät.** Es gibt keine Synchronisierung.
 
+## Als eine Datei verschicken
+
+```bash
+python3 tools/einzeldatei.py
+```
+
+Erzeugt `V2/Klara zum Teilen.html`, die ganze App in einer Datei (ca. 150 KB), z. B. für WhatsApp. Dein privater KI-Schlüssel ist **nicht** enthalten. Wer die Datei bekommt, trägt im Profil unter „KI-Verbindung“ einen eigenen Schlüssel ein. Nach Änderungen an der App das Skript neu ausführen.
+
 ## Rechtliches
 
 `impressum.html` und `datenschutz.html` sind **Entwürfe**. Vor dem Veröffentlichen die orange markierten Platzhalter ausfüllen: Name, Anschrift, E-Mail, Hochschule. Die Texte ersetzen keine Rechtsberatung. Kommen neue Dienste dazu, muss die Datenschutzerklärung angepasst werden.
