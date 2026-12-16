@@ -9,7 +9,7 @@ Ergebnis:                     ../Klara zum Teilen.html
   Wer die Datei bekommt, trägt im Profil unter "KI-Verbindung" einen eigenen Schlüssel ein.
 - Datenschutz und Impressum öffnen sich als Fenster in der App statt als eigene Seiten.
 """
-import base64, json, pathlib, re
+import base64, datetime, json, pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT.parent / 'Klara zum Teilen.html'
@@ -37,6 +37,10 @@ def inline(match):
     code = read(src).replace('</script', '<\\/script')
     return f'<script>/* {src} */\n{code}\n</script>'
 html = re.sub(r'<script src="([^"]+)"></script>', inline, html)
+
+# Versionsstempel (steht im Profil ganz unten) – so sieht man, welche Datei man hat
+build = datetime.datetime.now().strftime('%d.%m.%Y %H:%M')
+html = html.replace('<script>/* js/env.js */', f'<script>window.KLARA_BUILD = {json.dumps(build)};</script>\n<script>/* js/env.js */', 1)
 
 # Datenschutz/Impressum als Fenster in der App
 legal = {'datenschutz.html': legal_body('datenschutz.html'), 'impressum.html': legal_body('impressum.html')}

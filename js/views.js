@@ -4,8 +4,12 @@
    8. Sheets (Dialoge)
    ========================================================= */
 const sheet = $('sheet');
-function openSheet(html) { sheet.innerHTML = html; if (!sheet.open) sheet.showModal(); sheet.scrollTop = 0; }
-function closeSheet() { sheet.close(); }
+function openSheet(html) {
+  sheet.innerHTML = html;
+  if (!sheet.open) sheet.showModal ? sheet.showModal() : sheet.setAttribute('open', '');
+  sheet.scrollTop = 0;
+}
+function closeSheet() { sheet.close ? sheet.close() : sheet.removeAttribute('open'); }
 sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
 sheet.addEventListener('close', () => { scan = []; });
 
@@ -227,6 +231,26 @@ function renderWishMatches() {
     : `<p class="hint" style="margin-top:14px">Keine eigenen Rezepte zu „${esc(wish)}“ – mit „Vorschlagen“ erfindet die KI welche.</p>`;
 }
 
+/* ---------- Als Datei geöffnet (z. B. per WhatsApp verschickt) ----------
+   Ohne Speicher geht beim Schließen alles verloren – darauf deutlich hinweisen.
+   Mit Speicher: einmal erklären, wie man Daten in eine neue Version mitnimmt. */
+function fileNotice() {
+  if (!STORAGE_OK) return `
+    <section class="sec card pad notice warn-card" role="alert">
+      <p class="eyebrow warn">⚠️ Speichern nicht möglich</p>
+      <p class="sub">Diese Vorschau kann nichts speichern – deine Eingaben sind nach dem Schließen weg.
+        Öffne die Datei lieber direkt im Browser (<b>Android:</b> „Öffnen mit“ → Chrome).</p>
+    </section>`;
+  if (!IS_FILE || state.fileHintSeen) return '';
+  return `
+    <section class="sec card pad notice">
+      <p class="eyebrow">📄 Klara als Datei</p>
+      <p class="sub">Deine Daten bleiben in diesem Browser. Bekommst du eine <b>neue Version</b> der Datei,
+        lade vorher unter Profil → Backup deine Daten herunter und danach in der neuen Version wieder hoch.</p>
+      <button class="btn plain mt-s" onclick="state.fileHintSeen = true; save(); render()">Verstanden</button>
+    </section>`;
+}
+
 /* ---------- Erinnerungen (nur in der App) ----------
    Beim Öffnen zeigt "Heute" oben, was heute/morgen abläuft oder schon abgelaufen ist.
    "Später" blendet die Karte bis morgen aus – außer es kommt etwas Neues dazu. */
@@ -302,6 +326,7 @@ function viewHeute() {
     <button class="focus-pill" onclick="openFocus()">
       ${f.shop === 'home' ? 'Ohne Einkauf' : 'Mit Einkauf'} · ${f.time === 45 ? '45+' : f.time} Min · ${MOODS[f.mood]}<span>Ändern</span>
     </button>
+    ${fileNotice()}
     ${reminderCard()}
 
     ${expiring.length ? section('Läuft bald ab', '', `<div class="hscroll">${expiring.map(i => { const d = daysLeft(i); return `
@@ -489,5 +514,5 @@ function viewProfil() {
     </div>
     <p class="hint">🔒 ${PRIVACY} <a href="datenschutz.html">Mehr erfahren</a></p>
     ${viewStats()}
-    <p class="footer-links">${LEGAL_LINKS}</p>`;
+    <p class="footer-links">${LEGAL_LINKS}${window.KLARA_BUILD ? ` · Version ${KLARA_BUILD}` : ''}</p>`;
 }

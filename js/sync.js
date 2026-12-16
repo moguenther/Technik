@@ -25,6 +25,7 @@ const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 let keyCache = null;
 async function syncKeys(code) {
+  if (!CRYPTO_OK) throw new Error(NO_CRYPTO);
   code = cleanCode(code);
   if (keyCache?.code === code) return keyCache;
   const enc = new TextEncoder();
@@ -121,7 +122,10 @@ function schedulePush() {
 }
 
 /* ---------- Bedienung im Profil ---------- */
+const NO_CRYPTO = 'Synchronisierung geht nur, wenn Klara über eine Web-Adresse (https) geöffnet wird';
+
 async function setupSync() {
+  if (!CRYPTO_OK) return toast(NO_CRYPTO);
   if (!syncServer()) return toast('Trag zuerst deinen eigenen Server ein (KI-Verbindung)');
   setSyncCfg({ code: newSyncCode() });
   setSyncStatus('Wird eingerichtet …');
@@ -133,6 +137,7 @@ async function setupSync() {
 }
 
 async function connectSync(code, server) {
+  if (!CRYPTO_OK) return toast(NO_CRYPTO);
   code = cleanCode(code);
   if (code.length !== 16) return toast('Der Code hat 16 Zeichen, z. B. ABCD-EFGH-JKLM-NPQR');
   if (server) { state.ai.proxy = server.replace(/\/+$/, ''); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }

@@ -102,6 +102,7 @@ index.html            Gerüst der Seite, lädt CSS und Skripte
 impressum.html        Impressum (Entwurf mit Platzhaltern)
 datenschutz.html      Datenschutzerklärung (Entwurf mit Platzhaltern)
 css/style.css         Gestaltung (hell & dunkel)
+js/env.js             prüft Speicher/Umgebung (Absicherung fürs Öffnen als Datei)
 js/theme.js           Hell/Dunkel-Umschaltung (lädt zuerst, kein Aufblitzen)
 js/data.js            Feste Daten: Haltbarkeiten, Preise, Rezepte, Allergene
 js/state.js           Hilfsfunktionen, Mengen-Rechnung, Zustand & Speicherung
