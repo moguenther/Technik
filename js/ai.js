@@ -75,6 +75,7 @@ async function finishProgress(id, success = true) {
 const AI_MODELS = ['gemini-3.5-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 const AI_ENDPOINT_CACHE = 'klara_ai_endpoint';
 const AI_TIMEOUT = 60, AI_DEADLINE = 180;          // Sekunden: pro Versuch bzw. insgesamt
+const AI_PATIENCE = 15;                            // Sekunden, bis zusätzlich das nächste Modell gefragt wird
 const proxyUrl = () => (state.ai.proxy || '').trim().replace(/\/+$/, '');
 const ownKey = () => (state.ai.key || '').trim();
 
@@ -108,8 +109,9 @@ function httpError(status, message = '') {
 }
 
 // Eine Anfrage an ein Modell, mit Zeitlimit – sonst würde der Ladekreis bei einem hängenden Server ewig laufen
-async function callModel(ep, body, seconds = AI_TIMEOUT) {
+async function callModel(ep, body, seconds = AI_TIMEOUT, cancel = null) {
   const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), seconds * 1000);
+  cancel?.addEventListener('abort', () => ctrl.abort());
   try {
     const res = await fetch(aiUrl(ep), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
     const data = await res.json().catch(e => { if (ctrl.signal.aborted) throw e; return {}; });
@@ -131,11 +133,11 @@ function parseJSON(text) {
   return JSON.parse(t.slice(start, end + 1));
 }
 
-async function tryEndpoint(ep, parts, temperature) {
+async function tryEndpoint(ep, parts, temperature, cancel) {
   // Erst mit JSON-Modus und wenig "Nachdenken" (halbiert die Wartezeit); ältere Modelle kennen das nicht → dann ohne
   for (const extra of [{ responseMimeType: 'application/json', thinkingConfig: { thinkingLevel: 'low' } }, {}]) {
     let data;
-    try { data = await callModel(ep, { contents: [{ role: 'user', parts }], generationConfig: { temperature, ...extra } }); }
+    try { data = await callModel(ep, { contents: [{ role: 'user', parts }], generationConfig: { temperature, ...extra } }, AI_TIMEOUT, cancel); }
     catch (e) { if (e.status === 400 && e.kind !== 'auth' && extra.thinkingConfig) continue; throw e; }
     const text = (data?.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
     try { return parseJSON(text); } catch { throw aiError('answer', text.slice(0, 200) || 'leer'); }
@@ -174,21 +176,39 @@ async function askAI(parts, temperature = 0.7, check = x => x) {
 
   const start = Date.now(), errors = [], closed = new Set();
   const route = ep => ep.via + (ep.vertex ? '-vertex' : '');
-  const attempt = async list => {
-    for (const ep of list) {
-      if (closed.has(route(ep)) || Date.now() - start > AI_DEADLINE * 1000) continue;
+  // Ein Modell nach dem anderen. Antwortet eins nach AI_PATIENCE Sekunden nicht, startet das nächste parallel dazu –
+  // die erste brauchbare Antwort gewinnt, der Rest wird abgebrochen.
+  const attempt = list => new Promise(resolve => {
+    const queue = [...list], cancel = new AbortController();
+    let running = 0, finished = false;
+    const finish = result => { finished = true; cancel.abort(); resolve(result); };
+    const next = async () => {
+      if (finished) return;
+      let ep = queue.shift();
+      while (ep && (closed.has(route(ep)) || Date.now() - start > AI_DEADLINE * 1000)) ep = queue.shift();
+      if (!ep) { if (!running) finish(null); return; }
+      running++;
+      let advanced = false;
+      const advance = () => { if (!advanced) { advanced = true; next(); } };
+      const timer = setTimeout(advance, AI_PATIENCE * 1000);
       try {
-        const out = check(await tryEndpoint(ep, parts, temperature));
+        const out = check(await tryEndpoint(ep, parts, temperature, cancel.signal));
+        running--;
+        if (finished) return;
         try { localStorage.setItem(AI_ENDPOINT_CACHE, JSON.stringify({ ...ep, time: Date.now() })); } catch {}
-        return { out };
+        finish({ out });
       } catch (e) {
+        running--;
+        if (finished) return;
         if (!e.kind) e = aiError('answer', e.message);
         console.warn(`KI-Versuch ${route(ep)}/${ep.model}: ${e.detail || e.message}`);
-        errors.push({ ...e, kind: e.kind, status: e.status, ep });
+        errors.push({ kind: e.kind, status: e.status, detail: e.detail, ep });
         if (e.kind === 'auth' || e.kind === 'network' || e.kind === 'offline') closed.add(route(ep));
-      }
-    }
-  };
+        if (advanced && !running) next(); else advance();
+      } finally { clearTimeout(timer); }
+    };
+    next();
+  });
   let done = await attempt(eps);
   if (!done && ownKey() && errors.some(e => e.status === 404)) done = await attempt(await discoverModels(eps));
   // Überlastung ist meist nach Sekunden vorbei: kurz warten und noch einmal versuchen
