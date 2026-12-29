@@ -295,7 +295,8 @@ async function generate(wish) {
 Wunsch: ${wished || 'kein bestimmter, abwechslungsreich'}
 Vorrat: ${fridgeText()}
 Grundvorrat (immer da): ${PANTRY_TEXT}
-${f.shop === 'home' ? 'Nutze ausschließlich Vorrat und Grundvorrat – es wird nicht eingekauft.' : 'Einkaufen ist möglich.'}
+${f.shop === 'home' ? 'Nutze ausschließlich Vorrat und Grundvorrat – es wird nicht eingekauft.' : 'Einkaufen ist möglich: Nimm ruhig frische Zutaten dazu, die nicht im Vorrat stehen, wenn das Gericht dadurch besser wird.'}
+Nur Gerichte, die es so oder ähnlich wirklich gibt und die gut schmecken. Vorrat und Grundvorrat sind ein Angebot, keine Pflicht: Nimm nur, was geschmacklich passt (z. B. nie Zwiebeln oder Knoblauch in Süßem).
 ${profileRules()}
 Portionen: Mengen für ${p.servings} ${p.servings === 1 ? 'Person' : 'Personen'} angeben (servings = ${p.servings}).
 Zeit und Aufwand (Pflicht): ${effortRule(f.time)}.
