@@ -35,6 +35,8 @@ def inline(match):
     if src == 'config.local.js':
         return '<!-- config.local.js (privater KI-Schlüssel) absichtlich nicht enthalten -->'
     code = read(src).replace('</script', '<\\/script')
+    if src == 'config.js':   # Als Datei geöffnet erlaubt der Server (ALLOWED_ORIGIN) keine Anfragen: dort zählt der eigene Schlüssel
+        code = re.sub(r"proxy:\s*'[^']*'", "proxy: ''", code)
     return f'<script>/* {src} */\n{code}\n</script>'
 html = re.sub(r'<script src="([^"]+)"></script>', inline, html)
 
