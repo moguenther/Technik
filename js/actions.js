@@ -92,11 +92,6 @@ function toggleShop(id) { const i = state.shopping.find(x => x.id === id); if (i
 function removeShop(id) { state.shopping = state.shopping.filter(i => i.id !== id); save(); render(); }
 function clearDone() { state.shopping = state.shopping.filter(i => !i.done); save(); render(); }
 
-function addOffer(idx) {
-  const o = OFFERS[idx];
-  if (addShop(o.name, o.price, `${o.market} ${o.discount}`)) { toast(`${o.name} hinzugefügt`); save(); render(); }
-}
-
 function setTheme(t) { state.profile.theme = t; applyTheme(t); save(); }
 
 function setDefaultServings(n) { state.profile.servings = n; save(); render(); toast(`Rezepte jetzt für ${n} ${n === 1 ? 'Person' : 'Personen'}`); }
@@ -121,7 +116,6 @@ function setDiet(d) { state.profile.diet = d; save(); render(); }
 function toggleIn(field, value) {
   const list = state.profile[field];
   if (list.includes(value)) {
-    if (field === 'markets' && list.length === 1) return toast('Mindestens ein Markt bleibt aktiv');
     state.profile[field] = list.filter(v => v !== value);
   } else list.push(value);
   save(); render();

@@ -220,17 +220,12 @@ const DEFAULT_API_KEY = CONFIG.apiKey || '';
 const DEFAULT_PROXY = CONFIG.proxy || '';
 
 function defaults() {
-  const item = (name, days, amount = '') => ({ id: uid(), name, amount, icon: lookupShelf(name).icon, expires: isoIn(days) });
   return {
     onboarded: false,
-    profile: { diet: 'vegetarisch', allergies: [], servings: 2, theme: 'auto', favorites: ['Shakshuka', 'Kürbis-Risotto'], markets: ['REWE', 'EDEKA', 'ALDI', 'LIDL'] },
-    fridge: [item('Feta', 1, '200 g'), item('Cherrytomaten', 2, '250 g'), item('Zucchini', 4, '2 Stück'), item('Eier', 14, '6 Stück'),
-      item('Zwiebeln', 20), item('Knoblauch', 27)],
-    shopping: [
-      { id: uid(), name: 'Haferdrink', amount: '1 l', done: false, source: '' },
-      { id: uid(), name: 'Hokkaido-Kürbis', amount: '1 Stück', done: false, source: '' }
-    ],
-    focus: { shop: 'home', time: 15, mood: 'herzhaft', date: '' },
+    profile: { diet: 'vegetarisch', allergies: [], servings: 2, theme: 'auto', favorites: [] },
+    fridge: [],
+    shopping: [],
+    focus: { shop: 'shop', time: 30, mood: 'herzhaft', date: '' },
     memory: { effort: 1, flavor: { leicht: 1, herzhaft: 1, suess: 1 } },
     history: [],
     saved: [],
@@ -249,7 +244,7 @@ function migrateV7() {
     const s = defaults();
     if (o.profile) Object.assign(s.profile, {
       diet: o.profile.diet || s.profile.diet, allergies: o.profile.allergies || [],
-      favorites: o.profile.favorites || s.profile.favorites, markets: o.profile.supermarkets || s.profile.markets
+      favorites: o.profile.favorites || s.profile.favorites
     });
     if (Array.isArray(o.fridgeItems)) s.fridge = o.fridgeItems.map(i => ({ id: uid(), name: i.name, amount: '', icon: i.icon || lookupShelf(i.name).icon, expires: isoIn(i.daysRemaining ?? 6) }));
     if (Array.isArray(o.shoppingList)) s.shopping = o.shoppingList.map(i => ({ id: uid(), name: i.name, amount: i.amount || '', done: !!i.checked, source: '' }));
@@ -279,8 +274,7 @@ function cleanUp(saved, d) {
   if (saved.history) s.history = list(s.history).slice(0, 100);
   if (p.diet && !DIETS.includes(p.diet)) p.diet = d.profile.diet;
   p.allergies = (Array.isArray(p.allergies) ? p.allergies : []).filter(a => ALLERGIES[a]);
-  p.markets = (Array.isArray(p.markets) ? p.markets : d.profile.markets).filter(m => MARKETS.includes(m));
-  if (!p.markets.length) p.markets = d.profile.markets;
+  delete p.markets; // gab es bis Dezember 2026 für die Beispiel-Angebote
   p.favorites = (Array.isArray(p.favorites) ? p.favorites : d.profile.favorites).map(String);
   p.servings = Math.min(12, Math.max(1, parseInt(p.servings, 10) || 2));
   return { ...s, profile: p, ai };

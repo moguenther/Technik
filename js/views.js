@@ -59,7 +59,9 @@ function finishOnboarding() {
   state.profile.servings = +segVal('ob-servings') || 2;
   state.profile.allergies = [...document.querySelectorAll('#ob-allergies .on')].map(b => b.dataset.v);
   state.onboarded = true;
-  save(); render(); openFocus();
+  if (state.fridge.length) { save(); render(); openFocus(); return; }
+  state.focus.date = todayISO(); // Vorrat noch leer: erst Lebensmittel eintragen, der Tagesfokus kommt später
+  save(); closeSheet(); go('heute');
 }
 
 function openFocus() {
@@ -162,8 +164,7 @@ function openRecipe(id, servings = state.profile.servings) {
 
       ${a.missing.length ? `
         <p class="group-label">Fehlt noch</p>
-        <div class="list">${a.missing.map(m => `<div class="row"><span class="grow t">${esc(m.name)}</span>
-          ${m.offer ? `<span class="badge">${m.offer.market} ${m.offer.discount}</span>` : ''}<span class="s">${esc(m.amount)}</span></div>`).join('')}</div>
+        <div class="list">${a.missing.map(m => `<div class="row"><span class="grow t">${esc(m.name)}</span><span class="s">${esc(m.amount)}</span></div>`).join('')}</div>
         <button class="btn lg block mt" onclick="addMissing('${r.id}')">Auf die Einkaufsliste</button>` : ''}
       <p class="group-label">Zutaten für ${servings} ${servings === 1 ? 'Person' : 'Personen'}</p>
       <div class="list">${r.ing.map(([n, amt]) => `<div class="row"><span class="grow t">${esc(n)}</span><span class="s">${esc(scaleAmount(amt, f))}</span></div>`).join('')}</div>
@@ -300,6 +301,15 @@ function dismissReminder() {
   save(); render();
 }
 
+// Vorrat leer (z. B. beim ersten Start): der erste Schritt, bevor Klara Rezepte daraus machen kann
+const startCard = () => `
+  <section class="sec card pad">
+    <h2 class="st">Was hast du zu Hause?</h2>
+    <p class="sub">Dein Vorrat ist noch leer. Mach ein Foto vom Kühlschrank oder tipp ein paar Lebensmittel ein – dann schlägt Klara Rezepte daraus vor.</p>
+    <button class="btn lg block mt" onclick="startScan('vorrat')">${CAMERA} Kühlschrank scannen</button>
+    <button class="btn lg secondary block mt-s" onclick="go('vorrat')">Selbst eintippen</button>
+  </section>`;
+
 function setWish(w) { state.ai.wish = w; generate(); }
 
 function viewHeute() {
@@ -314,7 +324,7 @@ function viewHeute() {
   const withShop = ranked.filter(x => x.a.missing.length).slice(0, 3);
   const aiItems = state.ai.recipes.filter(allowed).map(r => ({ r, a: analyze(r) }));
 
-  const homeSec = section('Ohne Einkauf', 'Alles da – du kannst direkt loslegen.', noShop.length ? grid(noShop) : `
+  const homeSec = !state.fridge.length ? '' : section('Ohne Einkauf', 'Alles da – du kannst direkt loslegen.', noShop.length ? grid(noShop) : `
     <div class="card empty">
       <p class="t">Dein Vorrat reicht heute für kein Rezept.</p>
       <p class="sub">Füll den Vorrat auf oder plane einen kurzen Einkauf.</p>
@@ -323,7 +333,7 @@ function viewHeute() {
         <button class="btn secondary" onclick="go('vorrat')">Vorrat auffüllen</button>
       </div>
     </div>`);
-  const shopSec = section('Mit Einkauf', 'Nur ein paar Zutaten fehlen noch.', withShop.length ? grid(withShop) : '<p class="sub">Keine passenden Rezepte.</p>');
+  const shopSec = section('Mit Einkauf', state.fridge.length ? 'Nur ein paar Zutaten fehlen noch.' : 'Ideen für deinen nächsten Einkauf.', withShop.length ? grid(withShop) : '<p class="sub">Keine passenden Rezepte.</p>');
 
   return `
     <p class="eyebrow">${date}</p>
@@ -332,7 +342,7 @@ function viewHeute() {
       ${f.shop === 'home' ? 'Ohne Einkauf' : 'Mit Einkauf'} · ${f.time === 45 ? '45+' : f.time} Min · ${MOODS[f.mood]}<span>Ändern</span>
     </button>
     ${fileNotice()}
-    ${reminderCard()}
+    ${state.fridge.length ? reminderCard() : startCard()}
 
     ${expiring.length ? section('Läuft bald ab', '', `<div class="hscroll">${expiring.map(i => { const d = daysLeft(i); return `
       <button class="chip" onclick="openItem('${i.id}')"><i class="dot" style="background:${dotColor(d)}"></i>${esc(i.icon)} ${esc(i.name)}
@@ -388,7 +398,6 @@ function viewEinkauf() {
   const groups = {};
   list.forEach(i => (groups[shopCat(i.name)] ||= []).push(i));
   const order = [...SHOP_CATS.map(c => c[0]), 'Sonstiges'].filter(c => groups[c]);
-  const offers = OFFERS.map((o, k) => ({ ...o, k })).filter(o => state.profile.markets.includes(o.market));
 
   return `
     <div class="title-row">
@@ -413,15 +422,7 @@ function viewEinkauf() {
           <div class="grow"><div class="t">${esc(i.name)}</div>${i.amount || i.source ? `<div class="s">${esc([i.amount, i.source].filter(Boolean).join(' · '))}</div>` : ''}</div>
           <button class="x" onclick="removeShop('${i.id}')" aria-label="Entfernen">×</button>
         </div>`).join('')}</div>`).join('')}
-      ${done ? `<div class="center"><button class="btn plain" onclick="clearDone()">Erledigte entfernen</button></div>` : ''}` : ''}
-    ${offers.length ? section('Beispiel-Angebote', `Demodaten für ${state.profile.markets.join(', ')} – echte Wochenangebote gibt es nicht über eine offene Schnittstelle.`,
-      `<div class="list">${offers.map(o => {
-      const onList = state.shopping.some(s => !s.done && matches(s.name, o.name));
-      return `<div class="row">
-        <div class="grow"><div class="t">${o.name}</div><div class="s">${o.market} · ${o.price}</div></div>
-        <span class="badge">${o.discount}</span>
-        <button class="btn sm ${onList ? 'secondary' : ''}" onclick="addOffer(${o.k})" ${onList ? 'disabled' : ''}>${onList ? 'Auf der Liste' : 'Hinzufügen'}</button>
-      </div>`; }).join('')}</div>`) : ''}`;
+      ${done ? `<div class="center"><button class="btn plain" onclick="clearDone()">Erledigte entfernen</button></div>` : ''}` : ''}`;
 }
 
 // Statistik: was gerettet, verwertet und weggeworfen wurde
@@ -466,9 +467,6 @@ function viewProfil() {
     <p class="group-label">Allergien & Unverträglichkeiten</p>
     <div class="chips">${Object.entries(ALLERGIES).map(([k, v]) => `<button class="chip ${p.allergies.includes(k) ? 'on' : ''}" aria-pressed="${p.allergies.includes(k)}" onclick="toggleIn('allergies','${k}')">${v.label}</button>`).join('')}</div>
     <p class="hint">Alle 14 Hauptallergene der EU plus Laktose, Fruktose und Histamin. Laktosefreie Milch enthält weiter Milcheiweiß. Erkannt wird nur über die Zutatennamen – prüf bei Allergien immer selbst Zutaten und Verpackung.</p>
-
-    <p class="group-label">Supermärkte</p>
-    <div class="chips">${MARKETS.map(mk => `<button class="chip ${p.markets.includes(mk) ? 'on' : ''}" aria-pressed="${p.markets.includes(mk)}" onclick="toggleIn('markets','${mk}')">${mk}</button>`).join('')}</div>
 
     <p class="group-label">Darstellung</p>
     ${segHTML('pf-theme', [['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']], p.theme || 'auto').replace(/onclick="seg\(this\)"/g, 'onclick="seg(this);setTheme(this.dataset.v)"')}

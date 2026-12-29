@@ -46,7 +46,6 @@ const isPantry = name => lc(name).split(/\s*(?:[,&+/]|\bund\b)\s*/).filter(Boole
 
 const isFavorite = r => state.profile.favorites.some(f => matches(r.title, f));
 const isSaved = r => state.saved.some(s => s.id === r.id);
-const findOffer = name => OFFERS.find(o => state.profile.markets.includes(o.market) && matches(name, o.name));
 // Alle Rezepte, die in die Empfehlungen einfließen: eigene + gemerkte KI-Rezepte
 const pool = () => [...RECIPES, ...state.saved.filter(s => s.ai)];
 // ui.recipe = gerade geöffnetes Rezept: bleibt bedienbar, auch wenn neue KI-Vorschläge es aus der Liste schieben
@@ -60,7 +59,7 @@ function analyze(r, servings = state.profile.servings) {
     const amount = scaleAmount(base, f);
     const item = state.fridge.filter(i => matches(name, i.name)).sort(byDays)[0]; // zuerst, was zuerst abläuft
     if (item) { have.push(name); used.set(item.id, { item, need: used.has(item.id) ? addQty(used.get(item.id).need, amount, item.name) : amount }); if (daysLeft(item) >= 0 && daysLeft(item) <= 2) rescue.add(item.name); }
-    else if (!isPantry(name)) missing.push({ name, amount, offer: findOffer(name) });
+    else if (!isPantry(name)) missing.push({ name, amount });
   });
   return { have, used: [...used.values()], missing, rescue: [...rescue] };
 }
@@ -69,7 +68,6 @@ function score(r, a) {
   const f = state.focus, m = state.memory;
   let s = 50 + a.have.length * 20 + a.rescue.length * 60;
   if (f.shop === 'home') s += a.missing.length ? -a.missing.length * 120 : 100;
-  else s += a.missing.filter(x => x.offer).length * 15;
   s += r.time <= f.time || f.time >= 45 ? 25 : -(r.time - f.time) * 1.5;
   if (r.mood === f.mood) s += 25;
   if (isFavorite(r) || isSaved(r)) s += 45;

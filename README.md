@@ -26,7 +26,7 @@ Danach `http://localhost:8000` öffnen.
 
 | Bereich | Was passiert |
 |---|---|
-| **Erster Start** | Fragt Ernährung, Portionen, Allergien und Unverträglichkeiten ab, holt die Einwilligung für die KI ein |
+| **Erster Start** | Fragt Ernährung, Portionen, Allergien und Unverträglichkeiten ab, holt die Einwilligung für die KI ein. Vorrat und Einkaufsliste starten leer, „Heute“ führt zum ersten Schritt: Kühlschrank scannen oder eintippen |
 | **Erinnerungen** | Oben auf „Heute“ steht, was heute oder morgen abläuft oder schon abgelaufen ist, mit „Rezepte dafür“. Eine Zahl am Vorrat-Tab zeigt die Anzahl. Nur in der App, keine Push-Nachrichten |
 | **Tagesfokus** | Einmal pro Tag: Einkaufen ja/nein, Zeit, Lust auf (leicht/herzhaft/süß) |
 | **Heute** | Rezepte „Ohne Einkauf“ und „Mit Einkauf“, sortiert nach Vorrat, Ablaufdatum, Zeit, Geschmack und Gelerntem |
@@ -36,7 +36,7 @@ Danach `http://localhost:8000` öffnen.
 | **Vorrat** | Mit Menge eingeben („200 g Feta“), Haltbarkeit wird geschätzt und zählt täglich herunter. Antippen öffnet den Artikel: Menge und Ablaufdatum von Hand ändern, „Aufgebraucht“ oder „Weggeworfen“ |
 | **Foto-Scan** | Foto vom Kühlschrank oder Einkauf: Die KI erkennt alles und liest lesbare MHDs, die Liste lässt sich per Häkchen korrigieren und ergänzen |
 | **Einkauf** | Liste nach Kategorien, Teilen, Einkauf scannen hakt Gekauftes automatisch ab |
-| **Profil** | Darstellung (Automatisch/Hell/Dunkel), Ernährung, Allergien (alle 14 EU-Hauptallergene) und Unverträglichkeiten, Portionen („Ich koche meistens für“), Supermärkte, Lieblingsgerichte, gemerkte Rezepte, Gelerntes |
+| **Profil** | Darstellung (Automatisch/Hell/Dunkel), Ernährung, Allergien (alle 14 EU-Hauptallergene) und Unverträglichkeiten, Portionen („Ich koche meistens für“), Lieblingsgerichte, gemerkte Rezepte, Gelerntes |
 | **Sichern & Synchronisieren** | Im Profil: Geräte per Sync-Code oder Link verbinden (ohne Konto, verschlüsselt), Backup als Datei herunterladen und laden |
 | **Bilanz** | Unten im Profil: gerettete Lebensmittel, gesparte Euro, Verwertungsquote und Weggeworfenes – pro Monat oder insgesamt |
 
@@ -58,7 +58,7 @@ Danach `http://localhost:8000` öffnen.
 
 ## Grenzen des Prototyps
 
-- **Wochenangebote sind Beispieldaten.** Echte Angebote gibt es nicht über eine offene Schnittstelle.
+- **Keine Wochenangebote.** Dafür gibt es keine offene Schnittstelle, und erfundene Angebote wären irreführend.
 - **KI-Bilder brauchen ein Bild-Kontingent.** In der kostenlosen Stufe von Google AI Studio ist Bildgenerierung gesperrt. Klara zeigt dann ein Beispielfoto aus der eigenen Sammlung (`bilder/`, 81 Kategorien, Fotos von Unsplash): Die KI nennt beim Erfinden des Rezepts gleich die passende Kategorie.
 - **Statistik ist eine Schätzung.** Euro-Werte beruhen auf Durchschnittspreisen (`PRICES` in `js/data.js`). „Gerettet“ heißt: verbraucht, als es höchstens noch 3 Tage hielt.
 - **Mengen ohne Zahl** („etwas Petersilie“) lassen sich nicht verrechnen. Der Artikel wird dann ganz oder gar nicht entfernt.

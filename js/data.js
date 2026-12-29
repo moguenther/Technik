@@ -38,20 +38,6 @@ const PRICES = {
 };
 const PRICE_DEFAULT = [5, 150];
 
-const MARKETS = ['REWE', 'EDEKA', 'ALDI', 'LIDL', 'Kaufland', 'Penny', 'Netto', 'Alnatura'];
-
-// Beispieldaten: echte Wochenangebote gibt es nicht über eine offene Schnittstelle
-const OFFERS = [
-  { name: 'Zucchini', market: 'REWE', discount: '−35 %', price: '0,89 € / kg' },
-  { name: 'Hähnchenbrustfilet', market: 'EDEKA', discount: '−28 %', price: '3,99 € / 500 g' },
-  { name: 'Cherrytomaten', market: 'ALDI', discount: '−40 %', price: '0,99 € / 250 g' },
-  { name: 'Feta', market: 'REWE', discount: '−25 %', price: '1,49 € / 150 g' },
-  { name: 'Kichererbsen (Dose)', market: 'LIDL', discount: '−20 %', price: '0,69 € / 400 g' },
-  { name: 'Lachsfilet', market: 'EDEKA', discount: '−30 %', price: '4,49 € / 300 g' },
-  { name: 'Champignons', market: 'Kaufland', discount: '−30 %', price: '1,29 € / 400 g' },
-  { name: 'Rote Linsen', market: 'Alnatura', discount: '−15 %', price: '1,99 € / 500 g' }
-];
-
 // Grundvorrat: zählt nie als fehlende Zutat
 const PANTRY = ['wasser', 'öl', 'salz', 'pfeffer', 'oregano', 'gewürze', 'brühe', 'essig', 'zucker', 'zimt', 'knoblauch', 'zwiebeln', 'nudeln',
   'spaghetti', 'kräuter', 'paprikapulver', 'currypulver', 'chilipulver', 'chiliflocken', 'kreuzkümmel', 'kümmel', 'kurkuma', 'muskat', 'muskatnuss',

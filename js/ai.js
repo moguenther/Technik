@@ -274,12 +274,11 @@ async function generate(wish) {
   if (ui.loading) return;
   if (wish) state.ai.wish = wish;
   const f = state.focus, p = state.profile;
-  const offers = OFFERS.filter(o => p.markets.includes(o.market)).map(o => `${o.name} (${o.discount} bei ${o.market})`).join(', ');
   const prompt = `Du bist Klara, eine Kochassistentin. Erstelle genau 3 unterschiedliche Rezepte auf Deutsch.
 Wunsch: ${state.ai.wish || 'frisch und abwechslungsreich'}
 Vorrat: ${fridgeText()}
 Grundvorrat (immer da): ${PANTRY_TEXT}
-${f.shop === 'home' ? 'Nutze ausschließlich Vorrat und Grundvorrat – es wird nicht eingekauft.' : `Einkaufen ist möglich. Aktuelle Angebote: ${offers}`}
+${f.shop === 'home' ? 'Nutze ausschließlich Vorrat und Grundvorrat – es wird nicht eingekauft.' : 'Einkaufen ist möglich.'}
 ${profileRules()}
 Portionen: Mengen für ${p.servings} ${p.servings === 1 ? 'Person' : 'Personen'} angeben (servings = ${p.servings}).
 Zeit: ${f.time >= 45 ? '45 Minuten oder länger ist in Ordnung' : `höchstens ${f.time} Minuten`}. Geschmack: ${MOODS[f.mood]}. Der Wunsch geht vor Geschmack.
