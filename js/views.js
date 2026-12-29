@@ -12,7 +12,9 @@ function openSheet(html) {
   sheet.scrollTop = 0;
 }
 function closeSheet() { placeToast(false); sheet.close ? sheet.close() : sheet.removeAttribute('open'); }
-sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+// Erster Start: die Profil-Abfrage bleibt offen, bis sie ausgefüllt ist (Tippen daneben oder Escape schließen sie nicht)
+sheet.addEventListener('click', e => { if (e.target === sheet && state.onboarded) closeSheet(); });
+sheet.addEventListener('cancel', e => { if (!state.onboarded) e.preventDefault(); });
 // Laufenden Scan verwerfen. Das Signal kommt verspätet – ist inzwischen ein neues Fenster offen, gehört der Scan schon dazu.
 sheet.addEventListener('close', () => { if (!sheet.open) { placeToast(false); scan = []; scanRun++; delete progress.scan; } });
 
