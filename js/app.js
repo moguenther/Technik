@@ -59,7 +59,7 @@ loadImages();
 requestPersistence().then(softRender);
 if (checkSyncLink()) {}                            // Sync-Link geöffnet: erst verbinden
 else if (!state.onboarded) openOnboarding();      // erster Start: Profil abfragen
-else if (state.fridge.length && state.focus.date !== todayISO()) openFocus(); // danach einmal pro Tag: Tagesfokus
+else openFocus();                                 // danach bei jedem Laden: Was kochst du heute?
 
 // Synchronisierung: beim Start, beim Zurückkehren zur App und wenn das Netz wieder da ist
 let shownDay = todayISO();

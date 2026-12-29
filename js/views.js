@@ -60,8 +60,8 @@ function finishOnboarding() {
   state.profile.allergies = [...document.querySelectorAll('#ob-allergies .on')].map(b => b.dataset.v);
   state.onboarded = true;
   if (state.fridge.length) { save(); render(); openFocus(); return; }
-  state.focus.date = todayISO(); // Vorrat noch leer: erst Lebensmittel eintragen, der Tagesfokus kommt später
-  save(); closeSheet(); go('heute');
+  save(); // Vorrat noch leer: erst Lebensmittel eintragen, der Tagesfokus kommt beim nächsten Laden
+  closeSheet(); go('heute');
 }
 
 function openFocus() {

@@ -28,7 +28,7 @@ Danach `http://localhost:8000` öffnen.
 |---|---|
 | **Erster Start** | Fragt Ernährung, Portionen, Allergien und Unverträglichkeiten ab, holt die Einwilligung für die KI ein. Vorrat und Einkaufsliste starten leer, „Heute“ führt zum ersten Schritt: Kühlschrank scannen oder eintippen |
 | **Erinnerungen** | Oben auf „Heute“ steht, was heute oder morgen abläuft oder schon abgelaufen ist, mit „Rezepte dafür“. Eine Zahl am Vorrat-Tab zeigt die Anzahl. Nur in der App, keine Push-Nachrichten |
-| **Tagesfokus** | Einmal pro Tag: Einkaufen ja/nein, Zeit, Lust auf (leicht/herzhaft/süß) |
+| **Tagesfokus** | Bei jedem Öffnen: Einkaufen ja/nein, Zeit, Lust auf (leicht/herzhaft/süß) |
 | **Heute** | Rezepte „Ohne Einkauf“ und „Mit Einkauf“, sortiert nach Vorrat, Ablaufdatum, Zeit, Geschmack und Gelerntem |
 | **Wunsch-Suche** | Beim Tippen erscheinen sofort passende eigene Rezepte, „Vorschlagen“ lässt die KI neue erfinden |
 | **Rezept** | Portionen mit −/+ ändern (Mengen werden umgerechnet), fehlende Zutaten auf die Einkaufsliste, mit KI anpassen („vegan“, „für 4 Personen“ …), merken (♡), KI-Bild bzw. passendes Foto |
