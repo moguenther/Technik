@@ -267,12 +267,11 @@ function reminderCard() {
   const key = items.map(i => i.id).join();
   if (!items.length || (state.reminder?.date === todayISO() && state.reminder?.key === key)) return '';
   const expired = items.filter(i => daysLeft(i) < 0), fresh = items.filter(i => daysLeft(i) >= 0);
-  const when = d => d < 0 ? 'abgelaufen' : d === 0 ? 'läuft heute ab' : 'läuft morgen ab';
   return `
     <section class="sec card reminder" role="status">
       <div class="pad">
         <p class="eyebrow warn">Erinnerung</p>
-        <h2 class="st">${fresh.length ? `${fresh.length === 1 ? esc(fresh[0].name) + ' ' + when(daysLeft(fresh[0])) : `${fresh.length} Lebensmittel laufen bald ab`}` : 'Abgelaufene Lebensmittel'}</h2>
+        <h2 class="st">${fresh.length === 1 ? `Bald verbrauchen: ${esc(fresh[0].name)}` : fresh.length ? `${fresh.length} Lebensmittel laufen bald ab` : 'Abgelaufene Lebensmittel'}</h2>
         <p class="sub">${fresh.length ? 'Plane heute ein passendes Rezept ein, damit nichts weggeworfen werden muss.' : 'Gib an, ob du sie verbraucht oder weggeworfen hast.'}</p>
       </div>
       <div class="list">${items.map(i => { const d = daysLeft(i); return `
