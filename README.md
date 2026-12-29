@@ -118,7 +118,7 @@ config.js             Öffentliche Einstellung: Adresse des eigenen Servers
 config.example.js     Vorlage für config.local.js (API-Schlüssel nur lokal)
 manifest.webmanifest  App-Name und Icons für die Installation
 sw.js                 Service Worker (offline nutzbar)
-icon-192/512.png      App-Icons
+icon-192/512.png      App-Icons (Vorlage: icon.svg)
 server/worker.js      Server: hält den KI-Schlüssel geheim und speichert verschlüsselte Sync-Stände
 ```
 

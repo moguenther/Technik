@@ -26,7 +26,7 @@ icon = 'data:image/png;base64,' + base64.b64encode((ROOT / 'icon-192.png').read_
 
 # Kopf: Manifest weg (geht als Einzeldatei nicht), Icon einbetten, CSS einbetten
 html = html.replace('<link rel="manifest" href="manifest.webmanifest">\n', '')
-html = html.replace('href="icon-192.png"', f'href="{icon}"')
+html = html.replace('href="icon-192.png?v=2"', f'href="{icon}"')   # ?v= hochzählen, wenn sich das Icon ändert (sonst zeigt der Browser das alte)
 html = html.replace('<link rel="stylesheet" href="css/style.css">', f'<style>\n{read("css/style.css")}\n</style>')
 
 # Skripte einbetten – der private Schlüssel bleibt draußen
