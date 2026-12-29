@@ -194,7 +194,9 @@ function migrateV7() {
 function normalize(saved) {
   const d = defaults();
   return { ...d, ...saved, profile: { ...d.profile, ...saved.profile }, focus: { ...d.focus, ...saved.focus },
-    memory: { ...d.memory, ...saved.memory }, ai: { ...d.ai, ...saved.ai } };
+    memory: { ...d.memory, ...saved.memory },
+    // Leere Felder bekommen den Standard (Server aus config.js): sonst bliebe ein früher gespeicherter Stand ohne KI-Verbindung
+    ai: { ...d.ai, ...saved.ai, proxy: saved.ai?.proxy || d.ai.proxy, key: saved.ai?.key || d.ai.key } };
 }
 
 function load() {
