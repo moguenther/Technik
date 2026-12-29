@@ -320,11 +320,13 @@ function viewHeute() {
   const expiring = state.fridge.filter(i => daysLeft(i) <= 3).sort(byDays);
 
   const ranked = rank(pool());
-  const noShop = ranked.filter(x => !x.a.missing.length).slice(0, 3);
-  const withShop = ranked.filter(x => x.a.missing.length).slice(0, 3);
-  const aiItems = state.ai.recipes.filter(allowed).map(r => ({ r, a: analyze(r) }));
+  const noShop = topForMood(ranked.filter(x => !x.a.missing.length));
+  const withShop = topForMood(ranked.filter(x => x.a.missing.length));
+  const aiItems = state.ai.recipes.filter(allowed).map(r => ({ r, a: analyze(r) })).filter(x => fitsFocus(x.r, x.a));
+  const choice = `${MOODS[f.mood]} · ${f.time >= 45 ? '45+' : f.time} Min · ${f.shop === 'home' ? 'ohne Einkauf' : 'mit Einkauf'}`;
+  const noMood = noShop.length && noShop[0].r.mood !== f.mood;
 
-  const homeSec = !state.fridge.length ? '' : section('Ohne Einkauf', 'Alles da – du kannst direkt loslegen.', noShop.length ? grid(noShop) : `
+  const homeSec = !state.fridge.length ? '' : section('Ohne Einkauf', noMood ? `Für „${MOODS[f.mood]}“ fehlen dir Zutaten – das geht trotzdem sofort.` : 'Alles da – du kannst direkt loslegen.', noShop.length ? grid(noShop) : `
     <div class="card empty">
       <p class="t">Dein Vorrat reicht heute für kein Rezept.</p>
       <p class="sub">Füll den Vorrat auf oder plane einen kurzen Einkauf.</p>
@@ -362,7 +364,12 @@ function viewHeute() {
       ${ui.loading ? `<div class="mt">${progressBox('gen', 'Klara denkt sich Rezepte aus')}</div>` : '<div id="wish-matches"></div>'}
     </section>
 
-    ${aiItems.length ? section('Deine KI-Vorschläge', 'Gefällt dir einer? Mit ♡ merkst du ihn dir.', grid(aiItems), `<button class="btn plain" onclick="clearAI()">Ausblenden</button>`) : ''}
+    ${section('Deine KI-Vorschläge', aiItems.length ? `${choice} – mit ♡ merkst du dir einen.` : '', aiItems.length ? grid(aiItems) : `
+      <div class="card empty">
+        <p class="t">${choice}</p>
+        <p class="sub">Dafür gibt es noch keine Vorschläge. Klara erfindet drei Rezepte, die genau dazu passen.</p>
+        <div class="actions"><button class="btn" onclick="generateForFocus()" ${ui.loading ? 'disabled' : ''}>Passende vorschlagen</button></div>
+      </div>`, aiItems.length ? `<button class="btn plain" onclick="clearAI()">Ausblenden</button>` : '')}
     ${f.shop === 'home' ? homeSec + shopSec : shopSec + homeSec}`;
 }
 

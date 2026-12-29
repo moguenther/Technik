@@ -64,12 +64,23 @@ function analyze(r, servings = state.profile.servings) {
   return { have, used: [...used.values()], missing, rescue: [...rescue] };
 }
 
+// Auswahl aus „Was kochst du heute?“
+const inTime = r => state.focus.time >= 45 || r.time <= state.focus.time;
+const focusKey = (f = state.focus) => `${f.shop}|${f.time}|${f.mood}`;
+// Passt ein KI-Vorschlag zur aktuellen Auswahl? Entweder dafür erfunden (r.focus) oder von Geschmack, Zeit und Zutaten her passend
+const fitsFocus = (r, a) => r.focus === focusKey() || (r.mood === state.focus.mood && inTime(r) && (state.focus.shop === 'shop' || !a.missing.length));
+// Die besten Rezepte zur Auswahl: Geschmack und Zeit; gibt es keine, dann nur Geschmack, sonst alle
+const topForMood = list => {
+  const mood = list.filter(x => x.r.mood === state.focus.mood), both = mood.filter(x => inTime(x.r));
+  return (both.length ? both : mood.length ? mood : list).slice(0, 3);
+};
+
 function score(r, a) {
   const f = state.focus, m = state.memory;
   let s = 50 + a.have.length * 20 + a.rescue.length * 60;
   if (f.shop === 'home') s += a.missing.length ? -a.missing.length * 120 : 100;
-  s += r.time <= f.time || f.time >= 45 ? 25 : -(r.time - f.time) * 1.5;
-  if (r.mood === f.mood) s += 25;
+  s += inTime(r) ? 25 : -60 - (r.time - f.time) * 3;
+  if (r.mood === f.mood) s += 200; // was man ausgewählt hat, zählt mehr als ein paar passende Zutaten
   if (isFavorite(r) || isSaved(r)) s += 45;
   s *= m.flavor[r.mood] || 1;
   if (r.time <= 15) s *= m.effort;

@@ -122,7 +122,7 @@ function toggleIn(field, value) {
 }
 function addFav(name) { name = name.trim(); if (name && !state.profile.favorites.includes(name)) { state.profile.favorites.push(name); save(); renderAndStay(); } }
 function removeFav(i) { state.profile.favorites.splice(i, 1); save(); render(); }
-function clearAI() { state.ai.recipes = []; save(); render(); }
+function clearAI() { state.ai.recipes = state.ai.recipes.filter(r => !fitsFocus(r, analyze(r))); save(); render(); } // nur die gerade gezeigten
 
 function toggleSave(id, btn) {
   const r = findRecipe(id);

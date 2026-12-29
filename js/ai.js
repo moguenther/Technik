@@ -270,18 +270,36 @@ function toRecipes(out) {
   return recipes;
 }
 
+// Was die Auswahl aus „Was kochst du heute?“ für die KI bedeutet
+const MOOD_RULES = {
+  suess: 'süß – nur Süßspeisen, Desserts, Gebäck oder süßes Frühstück, nichts Herzhaftes (mood = suess)',
+  leicht: 'leicht – frisch, viel Gemüse, wenig Fett, höchstens etwa 500 kcal pro Person, nicht süß (mood = leicht)',
+  herzhaft: 'herzhaft – kräftig gewürzt und sättigend, nichts Süßes (mood = herzhaft)'
+};
+const effortRule = t => t >= 45 ? 'ab 45 Minuten, das Gericht darf aufwendiger sein (z. B. Ofen, Schmoren, mehrere Schritte)'
+  : t >= 30 ? 'höchstens 30 Minuten insgesamt, mittlerer Aufwand'
+  : 'höchstens 15 Minuten insgesamt, sehr wenig Aufwand: höchstens 8 Zutaten und 5 kurze Schritte, keine langen Garzeiten';
+
+// Vorschläge nur nach der Auswahl, ohne Wunsch
+function generateForFocus() {
+  state.ai.wish = '';
+  generate();
+  $('wish-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 async function generate(wish) {
   if (ui.loading) return;
   if (wish) state.ai.wish = wish;
-  const f = state.focus, p = state.profile;
+  const f = { ...state.focus }, p = state.profile, wished = state.ai.wish.trim(); // Kopie: die Auswahl kann sich während des Wartens ändern
   const prompt = `Du bist Klara, eine Kochassistentin. Erstelle genau 3 unterschiedliche Rezepte auf Deutsch.
-Wunsch: ${state.ai.wish || 'frisch und abwechslungsreich'}
+Wunsch: ${wished || 'kein bestimmter, abwechslungsreich'}
 Vorrat: ${fridgeText()}
 Grundvorrat (immer da): ${PANTRY_TEXT}
 ${f.shop === 'home' ? 'Nutze ausschließlich Vorrat und Grundvorrat – es wird nicht eingekauft.' : 'Einkaufen ist möglich.'}
 ${profileRules()}
 Portionen: Mengen für ${p.servings} ${p.servings === 1 ? 'Person' : 'Personen'} angeben (servings = ${p.servings}).
-Zeit: ${f.time >= 45 ? '45 Minuten oder länger ist in Ordnung' : `höchstens ${f.time} Minuten`}. Geschmack: ${MOODS[f.mood]}. Der Wunsch geht vor Geschmack.
+Zeit und Aufwand (Pflicht): ${effortRule(f.time)}.
+Geschmack (Pflicht): ${MOOD_RULES[f.mood]}.${wished ? ' Der Wunsch geht aber vor: Ist das gewünschte Gericht normalerweise anders (z. B. Curry bei süß), koche es klassisch und setze mood passend zum Gericht – keine erzwungenen Mischungen.' : ''}
 Verwende bevorzugt Zutaten, die bald ablaufen, aber nichts Abgelaufenes.
 Diese Rezepte gibt es schon, erfinde andere: ${[...state.ai.recipes, ...pool()].map(r => r.title).join('; ')}
 Antworte nur mit einem JSON-Array aus 3 Objekten in diesem Format (why = ein Satz, warum es heute passt):
@@ -294,10 +312,14 @@ ${FORMAT_RULES}`;
   let ok = false;
   try {
     const recipes = await askAI([{ text: prompt }], 0.8, toRecipes);
-    const fitting = recipes.filter(allowed);
+    const safe = recipes.filter(allowed);
+    // Hält sich die KI bei einzelnen Rezepten nicht an die Auswahl, fallen sie weg – außer es bliebe keins übrig
+    const chosen = safe.filter(r => (f.time >= 45 || r.time <= f.time + 5) && (wished || r.mood === f.mood));
+    const fitting = chosen.length ? chosen : safe;
+    fitting.forEach(r => { r.focus = focusKey(f); });
     makeImages(fitting);
-    state.ai.recipes = [...fitting, ...state.ai.recipes].slice(0, 6);
-    const hidden = recipes.length - fitting.length;
+    state.ai.recipes = [...fitting, ...state.ai.recipes].slice(0, 12);
+    const hidden = recipes.length - safe.length;
     ok = true;
     await finishProgress('gen');
     toast(!fitting.length ? 'Die Vorschläge passten nicht zu deinem Profil – versuch es nochmal' :
@@ -338,7 +360,8 @@ ${FORMAT_RULES}`;
     }
     if (photoKey(nr) === photoKey(r)) nr.img = r.img; // gleiche Art Gericht: Foto bleibt, sonst sucht makeImages ein neues
     makeImages([nr]);
-    state.ai.recipes = [nr, ...state.ai.recipes].slice(0, 6);
+    nr.focus = focusKey(); // selbst angepasst: gleich bei den Vorschlägen zeigen
+    state.ai.recipes = [nr, ...state.ai.recipes].slice(0, 12);
     await finishProgress('adapt');
     ui.adapting = false;
     save(); render();
