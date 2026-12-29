@@ -462,13 +462,21 @@ function viewStats() {
         <p class="sub">Sobald du Lebensmittel verbrauchst, die bald ablaufen, siehst du hier, wie viel du gerettet hast.</p></div>`}`);
 }
 
+// Profil: ein Menü (Hamburger) führt zu einzelnen Bereichen, so muss man nicht durch eine lange Seite scrollen
+const PROFILE_SECTIONS = [
+  ['ernaehrung', 'Ernährung und Allergien'], ['einstellungen', 'Darstellung und Portionen'], ['rezepte', 'Lieblingsgerichte und Gemerktes'],
+  ['vorlieben', 'Vorlieben und Verlauf'], ['bilanz', 'Bilanz'], ['sync', 'Sichern und synchronisieren'], ['ki', 'KI-Verbindung']
+];
+
+function openProfileSection(id) { ui.profSec = id; ui.profMenu = false; render(); window.scrollTo(0, 0); }
+function toggleProfileMenu() { ui.profMenu = !ui.profMenu; render(); }
+
 function viewProfil() {
   const p = state.profile, m = state.memory;
   const pct = v => { const n = Math.round((v - 1) * 100); return n === 0 ? 'neutral' : `${n > 0 ? '+' : ''}${n} %`; };
-  return `
-    <h1 class="lt">Profil</h1>
-    <p class="sub">Diese Angaben helfen Klara, passende Rezepte auszuwählen.</p>
-
+  const sec = PROFILE_SECTIONS.find(([id]) => id === ui.profSec) || PROFILE_SECTIONS[0];
+  const pages = {
+    ernaehrung: () => `
     <p class="group-label">Ernährung</p>
     <div class="seg" role="group" aria-label="Ernährung">${DIETS.map(d => `<button class="${p.diet === d ? 'on' : ''}" aria-pressed="${p.diet === d}" onclick="setDiet('${d}')">${DIET_LABEL[d]}</button>`).join('')}</div>
 
@@ -476,6 +484,8 @@ function viewProfil() {
     <div class="chips">${Object.entries(ALLERGIES).map(([k, v]) => `<button class="chip ${p.allergies.includes(k) ? 'on' : ''}" aria-pressed="${p.allergies.includes(k)}" onclick="toggleIn('allergies','${k}')">${v.label}</button>`).join('')}</div>
     <p class="hint">Berücksichtigt werden die 14 Hauptallergene der EU sowie Laktose, Fruktose und Histamin. Laktosefreie Milch enthält weiterhin Milcheiweiß. Die Erkennung erfolgt nur anhand der Zutatennamen. Prüfe bei Allergien immer selbst die Zutaten und die Verpackung.</p>
 
+    `,
+    einstellungen: () => `
     <p class="group-label">Darstellung</p>
     ${segHTML('pf-theme', [['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']], p.theme || 'auto').replace(/onclick="seg\(this\)"/g, 'onclick="seg(this);setTheme(this.dataset.v)"')}
     <p class="hint">„Automatisch“ folgt der Einstellung deines Geräts.</p>
@@ -484,6 +494,8 @@ function viewProfil() {
     ${segHTML('pf-servings', SERVING_OPTIONS, Math.min(6, p.servings)).replace(/onclick="seg\(this\)"/g, 'onclick="seg(this);setDefaultServings(+this.dataset.v)"')}
     <p class="hint">Rezepte zeigen die Mengen für diese Personenzahl. Im Rezept kannst du sie jederzeit ändern.</p>
 
+    `,
+    rezepte: () => `
     <p class="group-label">Lieblingsgerichte</p>
     ${p.favorites.length ? `<div class="chips">${p.favorites.map((f, i) => `<span class="chip">${esc(f)}<button onclick="removeFav(${i})" aria-label="Entfernen">×</button></span>`).join('')}</div>` : ''}
     <form class="row-form mt-s" onsubmit="event.preventDefault();addFav(this.n.value);this.reset()">
@@ -498,6 +510,8 @@ function viewProfil() {
         <button class="grow t" style="text-align:left" onclick="openRecipe('${r.id}')">${esc(r.title)}</button>
         <button class="x" onclick="unsave('${r.id}')" aria-label="Entfernen">×</button></div>`).join('')}</div>` : ''}
 
+    `,
+    vorlieben: () => `
     <p class="group-label">Deine Vorlieben laut Bewertungen</p>
     <div class="list">
       <div class="row"><span class="grow t">Schnelle Rezepte</span><span class="s">${pct(m.effort)}</span></div>
@@ -509,8 +523,9 @@ function viewProfil() {
         <div class="grow"><div class="t">${esc(h.title)}</div><div class="s">${esc(h.date)}</div></div></div>`).join('')}</div>` : ''}
     <div class="center"><button class="btn plain" onclick="resetMemory()">Vorlieben zurücksetzen</button></div>
 
-    ${syncSection()}
-
+    `,
+    sync: () => syncSection(),
+    ki: () => `
     <p class="group-label">KI-Verbindung</p>
     <div class="card pad">
       <form onsubmit="event.preventDefault();testAI(this.k.value, this.p.value)">
@@ -524,6 +539,18 @@ function viewProfil() {
       <p class="small" style="margin-top:8px">${imageStatus()}</p>
     </div>
     <p class="hint">${PRIVACY} Weitere Informationen findest du in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
-    ${viewStats()}
+    `,
+    bilanz: () => viewStats()
+  };
+  return `
+    <div class="profile-head">
+      <div><h1 class="lt">Profil</h1><p class="sub">${sec[1]}</p></div>
+      <div class="menu-wrap">
+        <button class="menu-btn ${ui.profMenu ? 'on' : ''}" onclick="toggleProfileMenu()" aria-label="Menü" aria-expanded="${!!ui.profMenu}"><span></span><span></span><span></span></button>
+        ${ui.profMenu ? `<div class="menu-pop" role="menu">${PROFILE_SECTIONS.map(([id, label]) => `<button role="menuitem" class="${id === sec[0] ? 'on' : ''}" onclick="openProfileSection('${id}')">${label}</button>`).join('')}</div>` : ''}
+      </div>
+    </div>
+    ${ui.profMenu ? '<div class="menu-scrim" onclick="toggleProfileMenu()"></div>' : ''}
+    ${pages[sec[0]]()}
     <p class="footer-links">${LEGAL_LINKS}${window.KLARA_BUILD ? ` · Version ${KLARA_BUILD}` : ''}</p>`;
 }

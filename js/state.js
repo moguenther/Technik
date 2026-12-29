@@ -299,7 +299,7 @@ function load() {
 }
 
 let state = load();
-const ui = { tab: 'heute', loading: false, adapting: false, aiStatus: '', statsAll: false, syncStatus: '', persisted: null };
+const ui = { tab: 'heute', loading: false, adapting: false, aiStatus: '', statsAll: false, profSec: 'ernaehrung', profMenu: false, syncStatus: '', persisted: null };
 
 // Schreibt den Stand in den Browser. Ist der Speicher voll, läuft die App weiter und sagt Bescheid.
 function store() {

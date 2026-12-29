@@ -270,3 +270,16 @@ body.legal-page { padding-bottom: 0; }
 .noscript { max-width: 560px; margin: 0 auto; padding: 48px 24px; font-family: -apple-system, system-ui, sans-serif; line-height: 1.5; }
 .noscript h1 { font-size: 34px; margin-bottom: 16px; }
 .noscript p { margin-bottom: 12px; }
+
+/* Profil-Menü */
+.profile-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.menu-wrap { position: relative; z-index: 31; flex: none; }
+.menu-btn { width: 44px; height: 44px; border-radius: 50%; background: var(--fill); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.menu-btn span { width: 18px; height: 2px; border-radius: 2px; background: var(--text); transition: transform .2s, opacity .2s; }
+.menu-btn.on span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.menu-btn.on span:nth-child(2) { opacity: 0; }
+.menu-btn.on span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+.menu-pop { position: absolute; right: 0; top: 52px; width: min(290px, calc(100vw - 32px)); background: var(--card); border-radius: 16px; padding: 6px; box-shadow: 0 12px 40px rgba(0,0,0,.2), 0 0 0 .5px var(--line); }
+.menu-pop button { display: block; width: 100%; text-align: left; padding: 13px 14px; border-radius: 11px; font-size: 16px; color: var(--text); }
+.menu-pop button.on { background: var(--fill); font-weight: 600; color: var(--blue); }
+.menu-scrim { position: fixed; inset: 0; z-index: 30; }
