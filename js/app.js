@@ -16,7 +16,7 @@ function render() {
   applyTheme(state.profile.theme);
   // Zahl am Vorrat-Tab: was heute/morgen abläuft oder abgelaufen ist
   const urgent = urgentItems().length;
-  const badge = id => id === 'vorrat' && urgent ? `<span class="tab-badge" aria-label="${urgent} laufen bald ab">${urgent}</span>` : '';
+  const badge = id => id === 'vorrat' && urgent ? `<span class="tab-badge" aria-label="Bald ablaufende Lebensmittel: ${urgent}">${urgent}</span>` : '';
   const current = id => ui.tab === id ? 'class="on" aria-current="page"' : '';
   $('navtabs').innerHTML = TABS.map(([id, label]) => `<button ${current(id)} onclick="go('${id}')">${label}${badge(id)}</button>`).join('');
   $('tabbar').innerHTML = TABS.map(([id, label]) => `<button ${current(id)} onclick="go('${id}')">

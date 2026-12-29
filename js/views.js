@@ -273,7 +273,7 @@ function reminderCard() {
       <div class="pad">
         <p class="eyebrow warn">Erinnerung</p>
         <h2 class="st">${fresh.length ? `${fresh.length === 1 ? esc(fresh[0].name) + ' ' + when(daysLeft(fresh[0])) : `${fresh.length} Lebensmittel laufen bald ab`}` : 'Abgelaufene Lebensmittel'}</h2>
-        <p class="sub">${fresh.length ? 'Verwende sie heute, damit nichts weggeworfen werden muss.' : 'Gib an, ob du sie verbraucht oder weggeworfen hast.'}</p>
+        <p class="sub">${fresh.length ? 'Plane heute ein passendes Rezept ein, damit nichts weggeworfen werden muss.' : 'Gib an, ob du sie verbraucht oder weggeworfen hast.'}</p>
       </div>
       <div class="list">${items.map(i => { const d = daysLeft(i); return `
         <button class="row" onclick="openItem('${i.id}')">
