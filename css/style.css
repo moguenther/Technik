@@ -204,6 +204,11 @@ input[type=date].field { appearance: none; -webkit-appearance: none; }
 .ai-tag { position: absolute; left: 10px; bottom: 10px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 980px;
   background: rgba(0,0,0,.5); color: #fff; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 
+/* Kleiner Hinweis auf Beispielfotos – nur im geöffneten Rezept, nicht auf den Karten */
+.photo-note { display: none; }
+.thumb.big .photo-note { display: block; position: absolute; right: 8px; bottom: 8px; font-size: 11px; line-height: 1.3; padding: 2px 8px; border-radius: 980px;
+  background: rgba(0,0,0,.42); color: rgba(255,255,255,.92); }
+
 /* Statistik */
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .tile { background: var(--card); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; }

@@ -223,10 +223,11 @@ async function askAI(parts, temperature = 0.7, check = x => x) {
   throw aiError(kind, main.map(e => e.detail).join(' | '));
 }
 
-const RECIPE_FORMAT = `{"title":"","desc":"","time":20,"mood":"leicht|herzhaft|suess","diet":"vegan|vegetarisch|pescetarisch|omnivor","servings":2,"calories":400,"price":"2,00 €","ingredients":[{"name":"","amount":""}],"steps":[""],"why":"","allergens":[]}`;
+const RECIPE_FORMAT = `{"title":"","desc":"","time":20,"mood":"leicht|herzhaft|suess","diet":"vegan|vegetarisch|pescetarisch|omnivor","servings":2,"calories":400,"price":"2,00 €","ingredients":[{"name":"","amount":""}],"steps":[""],"why":"","allergens":[],"photo":""}`;
 const FORMAT_RULES = `mood, diet: genau einer der Werte. allergens: nur was das Rezept wirklich enthält, Werte: ${Object.keys(ALLERGIES).join(', ')}.
 amount: Zahl und Einheit, z. B. "200 g", "2 Stück", "1 EL" (keine Bereiche). Pflanzlichen Ersatz eindeutig benennen, z. B. "vegane Butter".
-Jede Zutat ist ein eigener Eintrag. time = Minuten als Zahl. calories = pro Person. price = geschätzt pro Person. Schritte ohne Nummern.`;
+Jede Zutat ist ein eigener Eintrag. time = Minuten als Zahl. calories = pro Person. price = geschätzt pro Person. Schritte ohne Nummern.
+photo: das Bild, das dem fertigen Gericht am ähnlichsten sieht, genau ein Wert aus: ${Object.keys(PHOTOS).join(', ')}.`;
 const fridgeText = () => [...state.fridge].sort(byDays).map(i => { const d = daysLeft(i); return `${i.amount ? i.amount + ' ' : ''}${i.name} (${d < 0 ? 'abgelaufen' : `noch ${d} Tage`})`; }).join(', ') || 'leer';
 
 const PANTRY_TEXT = 'Salz, Pfeffer, Öl, Essig, Zucker, Gewürze, Brühe, Zwiebeln, Knoblauch, Nudeln';
@@ -248,6 +249,7 @@ function toRecipe(x, i = 0) {
     title: String(x?.title || '').trim(), desc: String(x?.desc || ''), why: String(x?.why || ''),
     time: number(x?.time) || f.time, mood: MOODS[pick(x?.mood)] ? pick(x.mood) : f.mood,
     diet: DIETS.includes(lc(x?.diet)) ? lc(x.diet) : '',   // leer = wird aus den Zutaten abgeleitet
+    photo: lc(x?.photo),
     allergens: arr(x?.allergens).map(pick).filter(a => ALLERGIES[a]),
     servings: Math.min(12, number(x?.servings)) || state.profile.servings,
     kcal: number(x?.calories) || null, price: x?.price ? String(x.price).slice(0, 20) : '',
@@ -335,8 +337,8 @@ ${FORMAT_RULES}`;
       const fix = `${prompt}\n\nDein letzter Vorschlag ${why} und ist deshalb nicht erlaubt: ${JSON.stringify(nr.ing.map(i => i.join(' ')))}\nErsetze diese Zutaten vollständig, auch im Titel und in den Schritten.`;
       nr = await askAI([{ text: fix }], 0.4, out => toRecipes(out)[0]).catch(() => nr);
     }
-    nr.img = r.img;
-    makeImages([nr]); // angepasstes Gericht bekommt ein eigenes Bild
+    if (photoKey(nr) === photoKey(r)) nr.img = r.img; // gleiche Art Gericht: Foto bleibt, sonst sucht makeImages ein neues
+    makeImages([nr]);
     state.ai.recipes = [nr, ...state.ai.recipes].slice(0, 6);
     await finishProgress('adapt');
     ui.adapting = false;
@@ -395,21 +397,26 @@ async function loadImages() {
   softRender();
 }
 
-// Passendes Foto aus den eigenen Rezepten: meiste gemeinsame Wörter in Titel und Zutaten.
-// Schon gezeigte Fotos (taken) werden übersprungen, damit nicht alle Karten gleich aussehen.
+// Foto-Kategorie eines Rezepts: die von der KI gewählte bzw. die des Fotos, sonst das wichtigste passende Wort im Titel, sonst eine Oberkategorie
+function photoKey(r) {
+  const diet = DIETS.indexOf(recipeDiet(r));
+  const fits = k => Object.prototype.hasOwnProperty.call(PHOTOS, k) && DIETS.indexOf(PHOTOS[k][1]) <= diet;
+  const given = [r.photo, (r.img || '').replace(/-\d+$/, '')].find(fits);
+  if (given) return given;
+  const title = lc(r.title);
+  let best = '', top = 0;
+  for (const k in PHOTOS) for (const entry of PHOTOS[k][2].split(' ')) {
+    const w = entry.replace(/^[+~]/, ''), score = w.length + ({ '+': 50, '~': 0 }[entry[0]] ?? 100);
+    if (score > top && title.includes(w) && fits(k)) { best = k; top = score; }
+  }
+  return best || { suess: 'dessert', leicht: 'salat' }[r.mood] || 'gemuesepfanne';
+}
+// Ein Foto der Kategorie, möglichst eines, das gerade nicht schon zu sehen ist (taken)
 function pickPhoto(r, taken = new Set()) {
-  const words = t => new Set(lc(t).split(/[^a-zäöüß]+/).filter(w => w.length > 3));
-  const mine = words([r.title, ...r.ing.map(i => i[0])].join(' '));
-  let best = null, bestScore = 0;
-  RECIPES.forEach(x => {
-    const theirs = words([x.title, ...x.ing.map(i => i[0])].join(' '));
-    let score = 0;
-    mine.forEach(w => theirs.forEach(t => { if (t.includes(w) || w.includes(t)) score += x.title.toLowerCase().includes(t) ? 2 : 1; }));
-    if (x.mood === r.mood) score += 0.5;
-    if (taken.has(x.img)) score -= 100;
-    if (score > bestScore) { best = x; bestScore = score; }
-  });
-  return best?.img || '';
+  const key = photoKey(r);
+  const all = Array.from({ length: PHOTOS[key][0] }, (_, i) => `${key}-${i + 1}`);
+  const free = all.filter(p => !taken.has(p)), from = free.length ? free : all;
+  return from[Math.floor(Math.random() * from.length)];
 }
 
 const imagesBlocked = () => state.ai.imgBlocked === todayISO();

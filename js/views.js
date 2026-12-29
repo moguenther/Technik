@@ -193,10 +193,10 @@ function openRecipe(id, servings = state.profile.servings) {
 /* =========================================================
    9. Ansichten
    ========================================================= */
-// Bild eines Rezepts: KI-Bild (falls erzeugt), sonst passendes Foto, sonst Emoji
+// Bild eines Rezepts: KI-Bild (falls erzeugt), sonst passendes Foto, sonst Emoji. Ziffern am Anfang = altes Unsplash-Foto aus früheren Versionen
 function thumbHTML(r) {
-  const src = imgCache[r.id] || (r.img ? IMG(r.img) : '');
-  return `${MOOD_ICON[r.mood] || '🍽️'}${src ? `<img src="${src}" alt="${esc(r.title)}" loading="lazy" onerror="this.remove()">` : ''}${imgCache[r.id] ? '<span class="ai-tag">✨ KI-Bild</span>' : ''}`;
+  const src = imgCache[r.id] || (r.img ? IMG(/^\d/.test(r.img) ? `${photoKey(r)}-1` : r.img) : '');
+  return `${MOOD_ICON[r.mood] || '🍽️'}${src ? `<img src="${src}" alt="${esc(r.title)}" loading="lazy" onerror="this.parentNode.querySelector('.photo-note')?.remove();this.remove()">` : ''}${imgCache[r.id] ? '<span class="ai-tag">✨ KI-Bild</span>' : src ? '<span class="photo-note">Beispielfoto – kann leicht vom Rezept abweichen</span>' : ''}`;
 }
 
 function recipeCard({ r, a }) {

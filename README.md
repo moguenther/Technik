@@ -59,7 +59,7 @@ Danach `http://localhost:8000` öffnen.
 ## Grenzen des Prototyps
 
 - **Wochenangebote sind Beispieldaten.** Echte Angebote gibt es nicht über eine offene Schnittstelle.
-- **KI-Bilder brauchen ein Bild-Kontingent.** In der kostenlosen Stufe von Google AI Studio ist Bildgenerierung gesperrt. Klara zeigt dann ein passendes Foto aus der eigenen Sammlung und versucht es am nächsten Tag wieder.
+- **KI-Bilder brauchen ein Bild-Kontingent.** In der kostenlosen Stufe von Google AI Studio ist Bildgenerierung gesperrt. Klara zeigt dann ein Beispielfoto aus der eigenen Sammlung (`bilder/`, 81 Kategorien, Fotos von Unsplash): Die KI nennt beim Erfinden des Rezepts gleich die passende Kategorie.
 - **Statistik ist eine Schätzung.** Euro-Werte beruhen auf Durchschnittspreisen (`PRICES` in `js/data.js`). „Gerettet“ heißt: verbraucht, als es höchstens noch 3 Tage hielt.
 - **Mengen ohne Zahl** („etwas Petersilie“) lassen sich nicht verrechnen. Der Artikel wird dann ganz oder gar nicht entfernt.
 - **Allergieprüfung über Zutatennamen** ersetzt keine eigene Prüfung.
@@ -101,6 +101,7 @@ Danach lässt sich Klara auf dem Handy über *Teilen → Zum Home-Bildschirm* wi
 index.html            Gerüst der Seite, lädt CSS und Skripte
 impressum.html        Impressum
 datenschutz.html      Datenschutzerklärung
+bilder/               Fotosammlung nach Kategorien (WebP, Unsplash-Lizenz)
 css/style.css         Gestaltung (hell & dunkel)
 js/env.js             prüft Speicher/Umgebung (Absicherung fürs Öffnen als Datei)
 js/theme.js           Hell/Dunkel-Umschaltung (lädt zuerst, kein Aufblitzen)
