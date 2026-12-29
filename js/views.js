@@ -29,7 +29,7 @@ function tick(btn) {
   btn.closest('.row').classList.toggle('off', !on);
 }
 
-const PRIVACY = 'Für Rezeptvorschläge, Anpassungen und die Foto-Erkennung werden Vorrat, Wünsche, Unverträglichkeiten und Fotos an die KI von Google gesendet – nur wenn du die Funktion selbst auslöst. Alle anderen Daten bleiben in diesem Browser.';
+const PRIVACY = 'Für Rezeptvorschläge, Anpassungen und die Foto-Erkennung werden Vorrat, Wünsche, Allergien, Unverträglichkeiten und Fotos an die KI von Google gesendet – nur wenn du die Funktion selbst auslöst. Alle anderen Daten bleiben in diesem Browser.';
 const SERVING_OPTIONS = [[1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6+']];
 const LEGAL_LINKS = '<a href="datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a>';
 
@@ -44,7 +44,7 @@ function openOnboarding() {
       ${segHTML('ob-diet', DIETS.map(d => [d, DIET_LABEL[d]]), p.diet)}
       <p class="group-label">Für wie viele kochst du meistens?</p>
       ${segHTML('ob-servings', SERVING_OPTIONS, p.servings)}
-      <p class="group-label">Verträgst du etwas nicht?</p>
+      <p class="group-label">Allergien oder Unverträglichkeiten?</p>
       <div class="chips" id="ob-allergies">${Object.entries(ALLERGIES).map(([k, v]) =>
         `<button type="button" class="chip ${p.allergies.includes(k) ? 'on' : ''}" data-v="${k}" aria-pressed="${p.allergies.includes(k)}" onclick="this.setAttribute('aria-pressed', this.classList.toggle('on'))">${v.label}</button>`).join('')}</div>
       <p class="note">🔒 ${PRIVACY}</p>
@@ -127,6 +127,7 @@ function openRecipe(id, servings = state.profile.servings) {
   ui.servings = servings; ui.recipe = r;
   const a = analyze(r, servings);
   const f = servings / servingsOf(r);
+  const conflicts = conflictsOf(r);
   const meta = [DIET_LABEL[recipeDiet(r)], `${r.time} Min`, r.kcal && `${r.kcal} kcal`, r.price].filter(Boolean).join(' · ');
   openSheet(`
     <div class="sh">
@@ -138,6 +139,7 @@ function openRecipe(id, servings = state.profile.servings) {
       <p class="eyebrow">${esc(meta)}</p>
       <h2 class="t2">${esc(r.title)}</h2>
       ${r.desc ? `<p class="sub">${esc(r.desc)}</p>` : ''}
+      ${conflicts.length ? `<p class="note warn-card" role="alert">⚠️ Enthält vermutlich: <b>${conflicts.join(', ')}</b> – passt nicht zu deinem Profil.</p>` : ''}
       ${r.why ? `<p class="note">${r.ai ? '✨ ' : ''}${esc(r.why)}</p>` : ''}
 
       <div class="portions card">
@@ -461,9 +463,9 @@ function viewProfil() {
     <p class="group-label">Ernährung</p>
     <div class="seg" role="group" aria-label="Ernährung">${DIETS.map(d => `<button class="${p.diet === d ? 'on' : ''}" aria-pressed="${p.diet === d}" onclick="setDiet('${d}')">${DIET_LABEL[d]}</button>`).join('')}</div>
 
-    <p class="group-label">Unverträglichkeiten</p>
+    <p class="group-label">Allergien & Unverträglichkeiten</p>
     <div class="chips">${Object.entries(ALLERGIES).map(([k, v]) => `<button class="chip ${p.allergies.includes(k) ? 'on' : ''}" aria-pressed="${p.allergies.includes(k)}" onclick="toggleIn('allergies','${k}')">${v.label}</button>`).join('')}</div>
-    <p class="hint">Erkannt wird über die Zutatennamen – bitte Rezepte trotzdem selbst prüfen.</p>
+    <p class="hint">Alle 14 Hauptallergene der EU plus Laktose, Fruktose und Histamin. Laktosefreie Milch enthält weiter Milcheiweiß. Erkannt wird nur über die Zutatennamen – prüf bei Allergien immer selbst Zutaten und Verpackung.</p>
 
     <p class="group-label">Supermärkte</p>
     <div class="chips">${MARKETS.map(mk => `<button class="chip ${p.markets.includes(mk) ? 'on' : ''}" aria-pressed="${p.markets.includes(mk)}" onclick="toggleIn('markets','${mk}')">${mk}</button>`).join('')}</div>

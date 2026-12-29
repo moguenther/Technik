@@ -68,21 +68,28 @@ const RATING = { 1: '😕', 2: '😐', 3: '🙂', 4: '😋', 5: '🤩' };
 // not = Wörter, die nur so aussehen (Butternut ist keine Butter) – sie werden vor der Prüfung entfernt.
 const DAIRY = ['milch', 'käse', 'feta', 'mozzarella', 'parmesan', 'sahne', 'butter', 'joghurt', 'jogurt', 'quark', 'schmand', 'fraîche', 'fraiche', 'ricotta',
   'mascarpone', 'skyr', 'gouda', 'emmentaler', 'halloumi', 'pecorino', 'cheddar', 'camembert', 'gorgonzola', 'gruyère', 'padano', '^brie$', 'raclette',
-  '^ghee', 'molke', 'kefir', 'burrata', 'rahm', 'tzatziki', 'yogurt', 'yoghurt', 'laktose', 'kasein', 'casein', 'crème'];
+  '^ghee', 'molke', 'kefir', 'burrata', 'rahm', 'tzatziki', 'yogurt', 'yoghurt', 'laktose', 'kasein', 'casein', 'crème', 'pesto'];
 const NOT_DAIRY = ['butternut', 'butternuss', 'butterbohne', 'buttersalat', 'butterkohl', 'kakaobutter', 'sheabutter', 'milchsäure'];
+const FISH = ['lachs', 'fisch', 'forelle', 'kabeljau', 'dorsch', 'scholle', 'seezunge', 'heilbutt', 'barsch', 'pangasius', 'tilapia', 'karpfen', 'hecht', 'sardelle', 'sardine',
+  'makrele', '^hering', 'matjes', 'dorade', 'zander', 'anchovi', 'kaviar', 'surimi', 'worcester', 'dashi', '^aal$', '^tuna', 'bouillabaisse'];
+const CRUSTACEANS = ['garnele', 'shrimp', 'scampi', 'crevette', 'krabbe', 'hummer', 'languste', 'krebs', 'krill', 'meeresfrücht', 'surimi', 'bouillabaisse'];
+const MOLLUSCS = ['muschel', 'calamar', 'kalmar', 'tintenfisch', 'oktopus', 'octopus', 'pulpo', 'sepia', 'austern', '^schnecke', 'vongole', 'meeresfrücht'];
+const NOT_MOLLUSCS = ['austernpilz', 'austernseitling', 'muschelnudel'];
+const EGG = ['^ei$', '^eier', 'hühnerei', 'vollei', 'rührei', 'spiegelei', 'eigelb', 'eiweiß', 'eiklar', 'mayonnaise', '^mayo$', 'remoulade', 'aioli', 'hollandaise', 'omelett', 'baiser',
+  'biskuit', 'spätzle'];
+const NOT_EGG = ['eiertomate', '(?:erbsen|soja|weizen|milch|pflanzen|reis)eiweiß'];
 const FOOD_KINDS = {
   meat: { words: ['hähnchen', 'hühnchen', 'hühner', '^huhn', 'geflügel', '^rind', 'schwein', 'fleisch', '^hack$', 'speck', 'schinken', 'wurst', 'würst', 'salami',
       '^lamm', '^pute', '^ente$', '^enten', '^gans$', '^gänse', '^kalb', 'chorizo', '^mett$', 'prosciutto', 'pancetta', 'gulasch', 'frikadelle', '^leber', 'bacon',
       'steak', '^schnitzel', 'kaninchen', '^hirsch', '^reh$', 'mortadella', 'gelatine', 'schmalz'],
     not: ['fleischtomate', 'fruchtfleisch', 'kürbisfleisch', 'fleischersatz', 'hühnerei', 'blumenkohlsteak', 'selleriesteak', '^rinde$'] },
-  fish: { words: ['lachs', 'fisch', 'garnele', 'shrimp', 'scampi', 'forelle', 'kabeljau', 'sardelle', 'sardine', 'makrele', '^hering', 'matjes', 'krabbe', 'muschel',
-      'calamar', 'meeresfrücht', 'dorade', 'zander', 'anchovi', 'hummer', 'austern', 'kaviar', 'surimi', 'worcester', 'dashi', '^aal$', '^tuna'],
-    not: ['austernpilz', 'austernseitling', 'muschelnudel'] },
-  animal: { words: [...DAIRY, '^ei$', '^eier', 'hühnerei', 'eigelb', 'eiweiß', 'honig', 'mayonnaise', '^mayo$', 'spätzle'],
-    not: [...NOT_DAIRY, 'honigmelone', 'eiertomate'] }
+  fish: { words: [...FISH, ...CRUSTACEANS, ...MOLLUSCS], not: NOT_MOLLUSCS },
+  animal: { words: [...DAIRY, ...EGG, 'honig'], not: [...NOT_DAIRY, ...NOT_EGG, 'honigmelone'] }
 };
+// Die 14 kennzeichnungspflichtigen Allergene der EU (LMIV, Anhang II), danach häufige Unverträglichkeiten.
+// Auch Produkte, in denen das Allergen meistens versteckt ist, zählen mit (Brühe → Sellerie, Curry → Senf): lieber einmal zu viel warnen.
+// free = "…frei" oder "ohne …" im Namen hebt die Warnung auf, plant = vegane Varianten sind unbedenklich
 const ALLERGIES = {
-  laktose:  { label: 'Laktose',  words: DAIRY, not: NOT_DAIRY },
   gluten:   { label: 'Gluten',   words: ['nudel', 'pasta', 'spaghetti', 'penne', 'fusilli', 'tagliatelle', 'linguine', 'rigatoni', 'makkaroni', 'farfalle', 'lasagne',
       'gnocchi', 'ravioli', 'tortellini', 'spätzle', 'ramen', '^udon', 'mehl', 'brot', 'brötchen', 'baguette', 'toast', 'ciabatta', 'fladen', 'brezel', 'zwieback',
       'tortilla', 'wrap', '^naan', '^pita', 'burgerbun', 'couscous', 'bulgur', 'weizen', 'dinkel', 'roggen', 'gerste', 'graupen', 'grieß', 'hafer', 'müsli',
@@ -90,8 +97,22 @@ const ALLERGIES = {
       'pizza', 'pfannkuchen', 'pancake', 'waffel', 'knödel', 'maultasche', 'strudel', 'kuchen', 'bagel', 'croissant'],
     not: ['reisnudel', 'glasnudel', 'zucchininudel', 'linsennudel', 'kichererbsennudel', 'linsenpasta', 'buchweizen', 'maismehl', 'reismehl', 'mandelmehl',
       'kichererbsenmehl', 'kokosmehl', 'kartoffelmehl', 'linsenmehl', 'kernmehl', 'maistortilla', 'reiswaffel', 'maiswaffel'] },
-  nuesse:   { label: 'Nüsse',    words: ['nuss', 'nüsse', 'mandel', 'cashew', 'pistazie', 'marzipan', 'nougat', 'nutella', 'macadamia', 'pekan', 'pinien', 'kaschu'], not: ['muskatnuss', 'kokosnuss', 'butternuss'] },
+  nuesse:   { label: 'Nüsse',    words: ['nuss', 'nüsse', 'mandel', 'cashew', 'pistazie', 'marzipan', 'nougat', 'nutella', 'macadamia', 'pekan', 'pinien', 'kaschu', 'pesto'], free: 'nuss|nüsse', not: ['muskatnuss', 'kokosnuss', 'butternuss'] },
+  milch:    { label: 'Milcheiweiß', words: DAIRY, not: NOT_DAIRY, plant: true },
+  eier:     { label: 'Eier',     words: [...EGG, 'pfannkuchen', 'pancake', 'waffel', 'knödel', 'maultasche', 'brioche', 'quiche', 'tiramisu', 'frikadelle', 'tortellini', 'ravioli', 'carbonara'],
+    not: [...NOT_EGG, 'reiswaffel', 'maiswaffel'], free: 'ei|eier', plant: true },
+  erdnuesse: { label: 'Erdnüsse', words: ['erdnuss', 'erdnüsse', 'peanut', '^satay', '^saté'], free: 'erdnuss|erdnüsse' },
   soja:     { label: 'Soja',     words: ['soja', 'tofu', 'edamame', 'tempeh', '^miso', 'tamari'] },
+  fisch:    { label: 'Fisch',    words: FISH, not: ['tintenfisch'], plant: true },
+  krebstiere: { label: 'Krebstiere', words: CRUSTACEANS, plant: true },
+  weichtiere: { label: 'Weichtiere', words: MOLLUSCS, not: NOT_MOLLUSCS, plant: true },
+  sellerie: { label: 'Sellerie', words: ['sellerie', 'brühe', 'bouillon', 'suppengrün', 'suppengemüse', 'suppengewürz', 'fond$', '^maggi'] },
+  senf:     { label: 'Senf',     words: ['senf', 'dijon', 'mostrich', 'mayonnaise', '^mayo$', 'remoulade', 'vinaigrette', 'curry'] },
+  sesam:    { label: 'Sesam',    words: ['sesam', 'tahin', 'hummus', 'gomasio', 'halva', 'dukkah', 'zatar', 'za.atar', 'furikake'] },
+  sulfite:  { label: 'Sulfite',  words: ['wein', 'balsamico', '^sekt$', 'prosecco', 'champagner', '^cidre', 'rosine', 'sultanine', 'trockenobst', 'trockenfrücht',
+      'getrocknete aprikose', 'getrocknete feige', 'getrocknete tomate', 'meerrettich', 'sulfit'], not: ['schwein', 'weintraube'], free: 'sulfit|sulfite|schwefel' },
+  lupine:   { label: 'Lupinen',  words: ['lupine'], free: 'lupinen?' },
+  laktose:  { label: 'Laktose',  words: DAIRY, not: NOT_DAIRY, free: 'laktose|milch', plant: true },
   fruktose: { label: 'Fruktose', words: ['apfel', 'äpfel', 'birne', 'honig', '^mango', 'agave', 'traube', 'banane', 'dattel', 'rosine', '^feige'], not: ['mangold'] },
   histamin: { label: 'Histamin', words: ['tomate', 'spinat', 'käse', 'parmesan', 'wein', 'essig', 'salami', 'thunfisch', 'sauerkraut', 'avocado', 'sojasauce', 'sojasoße'], not: ['schwein'] }
 };

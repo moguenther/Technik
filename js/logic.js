@@ -12,6 +12,7 @@ const wordRe = words => new RegExp(words.map(w => {
   return (start ? `(?:^|[^${NO_LETTER}])` : '') + w.slice(start ? 1 : 0, end ? -1 : undefined) + (end ? `(?![${NO_LETTER}])` : '');
 }).join('|'), 'g');
 [...Object.values(FOOD_KINDS), ...Object.values(ALLERGIES)].forEach(k => { k.re = wordRe(k.words); k.notRe = k.not && wordRe(k.not); });
+Object.entries(ALLERGIES).forEach(([key, k]) => { k.freeRe = new RegExp(`(?:^|[^${NO_LETTER}])(?:(?:${k.free || key})frei|ohne (?:${k.free || key})(?![${NO_LETTER}]))`); });
 const has = (text, kind) => (kind.notRe ? text.replace(kind.notRe, ' ') : text).search(kind.re) !== -1;
 
 function partDiet(t) {
@@ -27,11 +28,15 @@ const strictest = list => DIETS[Math.max(0, ...list.map(d => DIETS.indexOf(d)))]
 const recipeDiet = r => strictest([...ingParts(r).map(partDiet), r.diet]);
 
 function hasAllergen(t, key) {
-  if (t.includes(`${key === 'nuesse' ? 'nuss' : key}frei`)) return false; // laktosefrei, glutenfrei …
-  if (key === 'laktose') { if (/vegan|pflanzlich/.test(t)) return false; t = t.replace(PLANT_DAIRY, ' '); }
+  const kind = ALLERGIES[key];
+  if (kind.freeRe.test(t) || (kind.plant && /vegan|pflanzlich/.test(t))) return false; // glutenfrei, ohne Sellerie …
+  if (key === 'laktose' || key === 'milch') t = t.replace(PLANT_DAIRY, ' ');
   return has(t, ALLERGIES[key]);
 }
 const recipeAllergens = r => { const parts = ingParts(r); return Object.keys(ALLERGIES).filter(k => parts.some(t => hasAllergen(t, k)) || (r.allergens || []).includes(k)); };
+
+// Allergene eines Rezepts, die laut Profil nicht erlaubt sind (als Text)
+const conflictsOf = r => recipeAllergens(r).filter(a => state.profile.allergies.includes(a)).map(a => ALLERGIES[a].label);
 
 const allowed = r => DIETS.indexOf(recipeDiet(r)) <= DIETS.indexOf(state.profile.diet)
   && !recipeAllergens(r).some(a => state.profile.allergies.includes(a));

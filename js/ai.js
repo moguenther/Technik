@@ -234,7 +234,8 @@ const PANTRY_TEXT = 'Salz, Pfeffer, Öl, Essig, Zucker, Gewürze, Brühe, Zwiebe
 function profileRules() {
   const p = state.profile;
   return `Ernährung (strikt): ${DIET_LABEL[p.diet]}
-Unverträglichkeiten (strikt vermeiden): ${p.allergies.map(a => ALLERGIES[a].label).join(', ') || 'keine'}${p.allergies.includes('gluten') ? '\nVerwende bei Hafer, Nudeln, Mehl, Brot und Sojasauce nur glutenfreie Produkte und schreib „glutenfrei“ in den Namen.' : ''}${p.allergies.includes('laktose') ? '\nVerwende statt Milchprodukten laktosefreie oder pflanzliche und schreib das in den Namen.' : ''}`;
+Allergien und Unverträglichkeiten (strikt vermeiden, auch versteckt in Fertigprodukten): ${p.allergies.map(a => ALLERGIES[a].label).join(', ') || 'keine'}${p.allergies.length ? `
+Enthält eine Zutat das normalerweise, ersetze sie oder nimm ein freies Produkt und schreib das wörtlich in den Zutatennamen, z. B. „glutenfreie Nudeln“, „Gemüsebrühe (selleriefrei)“, „Currypulver (senffrei)“, „vegane Butter“.` : ''}${p.allergies.includes('gluten') ? '\nAuch Hafer, Nudeln, Mehl, Brot und Sojasauce nur glutenfrei.' : ''}${p.allergies.includes('milch') ? '\nLaktosefreie Milchprodukte enthalten Milcheiweiß und sind nicht erlaubt – nur pflanzlicher Ersatz.' : ''}`;
 }
 
 // Macht aus einer KI-Antwort ein Rezept im App-Format – tolerant, weil die KI das Format nicht immer genau trifft
@@ -321,14 +322,19 @@ async function adaptRecipe(id, request) {
 ${profileRules()}
 Vorrat zu Hause: ${fridgeText()}
 Grundvorrat (immer da): ${PANTRY_TEXT}
-Ändere nur, was für den Wunsch nötig ist. Behalte die Portionen (servings = ${base.servings}), außer der Wunsch nennt eine andere Personenzahl.
+${conflictsOf(r).length ? `WICHTIG – Allergie: Das Rezept enthält ${conflictsOf(r).join(', ')}. Ersetze jede Zutat davon, auch Hauptzutaten, auch wenn der Wunsch das nicht erwähnt (z. B. Eier → Tofu oder Kichererbsen).\n` : ''}Ändere sonst nur, was für den Wunsch nötig ist. Behalte die Portionen (servings = ${base.servings}), außer der Wunsch nennt eine andere Personenzahl.
 Passe Titel, Mengen, Zeit, Kalorien und Schritte passend zur Änderung an.
 Rezept: ${JSON.stringify(base)}
 Antworte nur mit einem JSON-Objekt in diesem Format (why = ein Satz, was du geändert hast):
 ${RECIPE_FORMAT}
 ${FORMAT_RULES}`;
   try {
-    const nr = await askAI([{ text: prompt }], 0.4, out => toRecipes(out)[0]);
+    let nr = await askAI([{ text: prompt }], 0.4, out => toRecipes(out)[0]);
+    if (!allowed(nr)) { // Allergie oder Ernährung übersehen: genau benennen und einmal nachbessern lassen
+      const why = conflictsOf(nr).length ? `enthält noch ${conflictsOf(nr).join(', ')}` : `ist nicht ${DIET_LABEL[state.profile.diet].toLowerCase()}`;
+      const fix = `${prompt}\n\nDein letzter Vorschlag ${why} und ist deshalb nicht erlaubt: ${JSON.stringify(nr.ing.map(i => i.join(' ')))}\nErsetze diese Zutaten vollständig, auch im Titel und in den Schritten.`;
+      nr = await askAI([{ text: fix }], 0.4, out => toRecipes(out)[0]).catch(() => nr);
+    }
     nr.img = r.img;
     makeImages([nr]); // angepasstes Gericht bekommt ein eigenes Bild
     state.ai.recipes = [nr, ...state.ai.recipes].slice(0, 6);
