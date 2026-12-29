@@ -37,7 +37,7 @@ Danach `http://localhost:8000` öffnen.
 | **Foto-Scan** | Foto vom Kühlschrank oder Einkauf: Die KI erkennt alles und liest lesbare MHDs, die Liste lässt sich per Häkchen korrigieren und ergänzen |
 | **Einkauf** | Liste nach Kategorien, Teilen, Einkauf scannen hakt Gekauftes automatisch ab |
 | **Profil** | Darstellung (Automatisch/Hell/Dunkel), Ernährung, Allergien (alle 14 EU-Hauptallergene) und Unverträglichkeiten, Portionen („Standardportionen“), Lieblingsgerichte, gemerkte Rezepte, Vorlieben laut Bewertungen |
-| **Sichern und synchronisieren** | Im Profil: Geräte per Sync-Code oder Link verbinden (ohne Konto, verschlüsselt), Backup als Datei erstellen und wiederherstellen |
+| **Sichern und synchronisieren** | Im Profil: Geräte per Sync-Code oder Link verbinden (ohne Konto, verschlüsselt), Backup als Datei erstellen und wiederherstellen, alle Daten auf diesem Gerät löschen |
 | **Bilanz** | Unten im Profil: gerettete Lebensmittel, gesparte Euro, Verwertungsquote und Weggeworfenes – pro Monat oder insgesamt |
 
 ## Wo KI eingesetzt wird und wo nicht

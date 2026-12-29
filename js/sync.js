@@ -8,6 +8,7 @@
 // Bei Konflikten gewinnt der zuletzt geänderte Stand.
 
 const SYNC_KEY = 'klara_sync';                    // { code, last } – bleibt nur auf diesem Gerät
+const RESET_KEY = 'klara_reset';                  // kurzes Signal an andere offene Tabs nach dem Löschen
 const CODE_CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'; // ohne 0/O und 1/I/L, damit man nichts verwechselt
 const syncCfg = () => JSON.parse(localStorage.getItem(SYNC_KEY) || '{}');
 const setSyncCfg = cfg => cfg ? localStorage.setItem(SYNC_KEY, JSON.stringify(cfg)) : localStorage.removeItem(SYNC_KEY);
@@ -66,12 +67,16 @@ function setSyncStatus(text) {
 const syncError = e => e instanceof TypeError ? 'Der Server ist nicht erreichbar.' : e.message;
 const timeText = ts => new Date(ts).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
+// Wurde die Synchronisierung während des Wartens beendet, darf die alte Anfrage nichts mehr ändern
+const stillSynced = cfg => syncCfg().code === cfg.code;
+
 async function pushSync() {
   const cfg = syncCfg();
   if (!cfg.code || !syncServer()) return;
   if (!navigator.onLine) return setSyncStatus('Offline · Synchronisierung folgt, sobald du wieder online bist');
   try {
     const { id, key } = await syncKeys(cfg.code);
+    if (!stillSynced(cfg)) return; // sonst ginge nach „Alle Daten löschen“ der leere Stand an die anderen Geräte
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const updated = state.updated ||= Date.now(); // zusammen mit dem Inhalt festhalten – sonst trüge ein alter Stand die neue Zeit
     const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(syncPayload())));
@@ -79,6 +84,7 @@ async function pushSync() {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ iv: toB64(iv), data: toB64(data), updated })
     });
+    if (!stillSynced(cfg)) return;
     if (res.status === 409) return pullSync(); // anderes Gerät war schneller → dessen Stand holen
     if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error?.message || `HTTP ${res.status}`);
     setSyncCfg({ ...cfg, last: Date.now() });
@@ -98,12 +104,14 @@ async function pullSync(force = false) {
     if (res.status === 404) return 'leer';
     if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error?.message || `HTTP ${res.status}`);
     const box = await res.json();
+    if (!stillSynced(cfg)) return 'offline';
     if (force || box.updated > (state.updated || 0)) {
       let remote;
       try {
         const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(box.iv) }, key, fromB64(box.data));
         remote = JSON.parse(new TextDecoder().decode(plain));
       } catch { throw new Error('Die Daten konnten nicht entschlüsselt werden. Bitte prüfe den Sync-Code.'); }
+      if (!stillSynced(cfg)) return 'offline';
       if (!force && (state.updated || 0) >= box.updated) return 'ok'; // währenddessen hier etwas geändert → wird gleich hochgeladen
       remote.updated = box.updated;
       applyState(remote);
@@ -341,6 +349,42 @@ async function importBackup(file) {
   toast('Backup wiederhergestellt');
 }
 
+/* ---------- Alle Daten löschen ----------
+   Betrifft nur dieses Gerät. Die Synchronisierung wird vorher getrennt, damit andere Geräte ihre Daten behalten. */
+function openWipe() {
+  const synced = !!syncCfg().code;
+  openSheet(`
+    <div class="sh"><span>Alle Daten löschen</span><button class="btn plain" onclick="closeSheet()">Abbrechen</button></div>
+    <div class="sb">
+      <h2 class="t2">Klara auf diesem Gerät zurücksetzen?</h2>
+      <p class="sub">Alle Klara-Daten auf diesem Gerät werden endgültig gelöscht. Danach startet Klara wie beim ersten Öffnen.</p>
+      <p class="group-label">Hinweise</p>
+      ${facts([
+        ['Gelöscht werden', 'Vorrat, Einkaufsliste, Profil mit Allergien, gemerkte Rezepte, KI-Vorschläge und KI-Bilder, Bewertungen, Bilanz sowie ein eigener API-Schlüssel.'],
+        ...(synced ? [['Synchronisierung', 'Dieses Gerät wird getrennt. Deine anderen Geräte und der verschlüsselte Stand auf dem Server bleiben erhalten. Notiere dir den Sync-Code, wenn du dieses Gerät später wieder verbinden möchtest.']] : []),
+        ['Nicht umkehrbar', 'Ohne Backup lassen sich die Daten nicht wiederherstellen.']
+      ])}
+      <button class="btn lg secondary block" style="margin-top:28px" onclick="exportBackup()">Vorher Backup erstellen</button>
+      <button class="btn lg secondary danger block mt-s" id="wipe-btn" onclick="wipeAll()">Endgültig löschen</button>
+    </div>`);
+}
+
+async function wipeAll() {
+  $('wipe-btn').disabled = true;
+  clearTimeout(pushTimer);
+  setSyncCfg(null); // zuerst: ab jetzt geht nichts mehr an den Server
+  Object.keys(imgCache).forEach(id => delete imgCache[id]);
+  await Promise.race([imgStore('readwrite', s => s.clear()), new Promise(r => setTimeout(r, 3000))]).catch(() => {});
+  [SYNC_KEY, DURATIONS_KEY, AI_ENDPOINT_CACHE].forEach(k => localStorage.removeItem(k));
+  // Alte V1-Daten nur auf der Website löschen: Als Datei teilt sich Klara den Speicher mit der noch vorhandenen V1
+  if (!IS_FILE) localStorage.removeItem('klara_assistant_state_v7');
+  state = defaults();
+  store();           // leerer Stand statt gar keinem: sonst würden V1-Daten erneut übernommen
+  store = () => {};  // was jetzt noch im Hintergrund fertig wird, darf nichts mehr speichern
+  localStorage.setItem(RESET_KEY, '1'); localStorage.removeItem(RESET_KEY); // andere offene Tabs laden neu (app.js)
+  location.reload();
+}
+
 /* ---------- Dauerhafter Speicher ----------
    Ohne diese Erlaubnis darf der Browser die Daten löschen, wenn der Speicher knapp wird.
    Safari löscht Website-Daten außerdem nach 7 Tagen ohne Besuch – außer die App liegt auf dem Home-Bildschirm. */
@@ -387,5 +431,7 @@ function syncSection() {
         <button class="btn lg secondary" style="flex:1" onclick="openBackupGuide('import')">Wiederherstellen</button>
       </div>
       <p class="small" style="margin-top:12px">${storage}</p>
+      <div class="divider"></div>
+      <div class="center" style="margin-top:0"><button class="btn plain danger" onclick="openWipe()">Alle Daten löschen</button></div>
     </div>`;
 }

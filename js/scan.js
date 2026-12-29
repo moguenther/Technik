@@ -119,7 +119,7 @@ function renderScan() {
     </div>`).join('');
   const btn = $('scan-confirm');
   btn.disabled = !n;
-  btn.textContent = n ? `${n} Lebensmittel in den Vorrat übernehmen` : 'Keine Lebensmittel ausgewählt';
+  btn.textContent = n ? `${n} Lebensmittel übernehmen` : 'Keine Lebensmittel ausgewählt';
 }
 
 function setScanDays(i, input) {

@@ -96,6 +96,8 @@ button:disabled { opacity: .4; cursor: default; }
 .card .field, dialog .field { background: var(--fill); }
 .field:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 35%, transparent); }
 .row-form { display: flex; gap: 10px; }
+div.row-form { flex-wrap: wrap; } /* zwei Knöpfe: untereinander, wenn der Text nicht nebeneinander passt */
+div.row-form > .btn { flex: 1 1 auto !important; }
 .seg { display: flex; background: var(--fill); border-radius: 10px; padding: 2px; }
 .seg button { flex: 1; min-height: 32px; padding: 0 8px; border-radius: 8px; font-size: 14px; font-weight: 500; transition: background .2s; }
 .seg button.on { background: var(--seg-on); box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 1px 1px rgba(0,0,0,.04); }

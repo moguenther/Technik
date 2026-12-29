@@ -72,3 +72,4 @@ document.addEventListener('visibilitychange', () => {
 setInterval(() => { if (document.visibilityState === 'visible') pullSync(); }, 30000); // offene Geräte halten sich gegenseitig aktuell
 addEventListener('hashchange', checkSyncLink);     // Sync-Link in einem schon offenen Tab
 addEventListener('online', () => pushSync());
+addEventListener('storage', e => { if (e.key === RESET_KEY && e.newValue) location.reload(); }); // in einem anderen Tab wurde alles gelöscht
