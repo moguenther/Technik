@@ -91,15 +91,15 @@ function aiUrl(ep) {
 // Fehler in verständliches Deutsch übersetzen. kind steuert, wie es weitergeht:
 // auth/network → dieser Weg ist zu, busy/timeout → später nochmal, quota/other → nächstes Modell
 const AI_ERRORS = {
-  setup: 'Keine KI-Verbindung eingerichtet (Profil → KI-Verbindung).',
-  offline: 'Keine Internetverbindung.',
-  auth: 'Der API-Schlüssel wird nicht akzeptiert (Profil → KI-Verbindung).',
-  network: 'Der KI-Dienst ist von hier nicht erreichbar.',
-  busy: 'Google ist gerade überlastet. Bitte versuch es in ein paar Minuten nochmal.',
-  timeout: 'Die KI hat zu lange gebraucht. Bitte versuch es nochmal.',
-  quota: 'Das kostenlose KI-Kontingent ist gerade aufgebraucht. Bitte versuch es später nochmal.',
-  answer: 'Die KI hat keine brauchbare Antwort geliefert. Bitte versuch es nochmal.',
-  other: 'Die KI ist gerade nicht erreichbar.'
+  setup: 'Es ist keine KI-Verbindung eingerichtet (Profil → KI-Verbindung).',
+  offline: 'Es besteht keine Internetverbindung.',
+  auth: 'Der API-Schlüssel wurde nicht akzeptiert (Profil → KI-Verbindung).',
+  network: 'Der KI-Dienst ist nicht erreichbar.',
+  busy: 'Der KI-Dienst ist derzeit überlastet. Bitte versuche es in einigen Minuten erneut.',
+  timeout: 'Die Anfrage an die KI hat zu lange gedauert. Bitte versuche es erneut.',
+  quota: 'Das kostenlose KI-Kontingent ist derzeit ausgeschöpft. Bitte versuche es später erneut.',
+  answer: 'Die KI hat keine verwertbare Antwort geliefert. Bitte versuche es erneut.',
+  other: 'Die KI ist derzeit nicht erreichbar.'
 };
 const aiError = (kind, detail = '') => Object.assign(new Error(AI_ERRORS[kind]), { kind, detail });
 function httpError(status, message = '') {
@@ -226,7 +226,8 @@ async function askAI(parts, temperature = 0.7, check = x => x) {
 const RECIPE_FORMAT = `{"title":"","desc":"","time":20,"mood":"leicht|herzhaft|suess","diet":"vegan|vegetarisch|pescetarisch|omnivor","servings":2,"calories":400,"price":"2,00 €","ingredients":[{"name":"","amount":""}],"steps":[""],"why":"","allergens":[],"photo":""}`;
 const FORMAT_RULES = `mood, diet: genau einer der Werte. allergens: nur was das Rezept wirklich enthält, Werte: ${Object.keys(ALLERGIES).join(', ')}.
 amount: Zahl und Einheit, z. B. "200 g", "2 Stück", "1 EL" (keine Bereiche). Pflanzlichen Ersatz eindeutig benennen, z. B. "vegane Butter".
-Jede Zutat ist ein eigener Eintrag. time = Minuten als Zahl. calories = pro Person. price = geschätzt pro Person. Schritte ohne Nummern.
+Jede Zutat ist ein eigener Eintrag. time = Minuten als Zahl. calories = pro Person. price = geschätzt pro Person. Schritte ohne Nummern, im Infinitiv (z. B. "Zwiebeln würfeln.").
+Stil von title, desc, why und steps: sachlich, klar und einheitlich, Anrede du, keine Umgangssprache, keine Ausrufezeichen, keine Emojis, korrekte deutsche Rechtschreibung mit ß und Umlauten (anschwitzen, angießen). desc = ein kurzer Satz ohne Werbesprache.
 photo: das Bild, das dem fertigen Gericht am ähnlichsten sieht, genau ein Wert aus: ${Object.keys(PHOTOS).join(', ')}.`;
 const fridgeText = () => [...state.fridge].sort(byDays).map(i => { const d = daysLeft(i); return `${i.amount ? i.amount + ' ' : ''}${i.name} (${d < 0 ? 'abgelaufen' : `noch ${d} Tage`})`; }).join(', ') || 'leer';
 
@@ -323,7 +324,7 @@ ${FORMAT_RULES}`;
     const hidden = recipes.length - safe.length;
     ok = true;
     await finishProgress('gen');
-    toast(!fitting.length ? 'Die Vorschläge passten nicht zu deinem Profil – versuch es nochmal' :
+    toast(!fitting.length ? 'Die Vorschläge passten nicht zu deinem Profil. Bitte versuche es erneut.' :
       `${fitting.length} ${fitting.length === 1 ? 'neuer Vorschlag' : 'neue Vorschläge'}${hidden ? ` · ${hidden} wegen deines Profils ausgeblendet` : ''}`, hidden ? 5000 : undefined);
   } catch (e) {
     toast(e.message, 6000);
@@ -369,7 +370,7 @@ ${FORMAT_RULES}`;
     // Neues Rezept nur zeigen, wenn das alte noch offen ist – sonst nicht dazwischenfunken
     const showing = sheet.open && ui.recipe?.id === id && $('adapt-progress');
     if (showing) openRecipe(nr.id, nr.servings !== base.servings ? nr.servings : ui.servings);
-    toast(!allowed(nr) ? 'Angepasst – passt aber nicht zu deinem Profil' : showing ? 'Rezept angepasst' : 'Rezept angepasst – du findest es auf „Heute“', 4000);
+    toast(!allowed(nr) ? 'Rezept angepasst, passt jedoch nicht zu deinem Profil' : showing ? 'Rezept angepasst' : 'Rezept angepasst und unter „Heute“ gespeichert', 4000);
   } catch (e) {
     await finishProgress('adapt', false);
     toast(e.message, 6000);
@@ -445,9 +446,9 @@ function pickPhoto(r, taken = new Set()) {
 const imagesBlocked = () => state.ai.imgBlocked === todayISO();
 
 function imageStatus() {
-  if (!state.ai.images) return 'Aus – KI-Rezepte zeigen ein passendes Foto.';
-  if (imagesBlocked()) return 'Für gemalte Bilder gibt es im kostenlosen KI-Zugang kein Kontingent. Klara zeigt solange passende Fotos und versucht es morgen wieder.';
-  return 'Neue KI-Rezepte bekommen ein eigenes, von der KI gemaltes Bild. Bis es fertig ist, steht dort ein passendes Foto.';
+  if (!state.ai.images) return 'Ausgeschaltet. KI-Rezepte zeigen ein passendes Beispielfoto.';
+  if (imagesBlocked()) return 'Der kostenlose KI-Zugang enthält kein Kontingent für KI-Bilder. Klara zeigt stattdessen passende Beispielfotos und versucht es morgen erneut.';
+  return 'Neue KI-Rezepte erhalten ein eigenes, von der KI erstelltes Bild. Bis dahin wird ein passendes Beispielfoto angezeigt.';
 }
 
 function setImages(on) {
@@ -507,7 +508,7 @@ async function testAI(key, proxy) {
   try {
     await askAI([{ text: 'Antworte nur mit {"ok":true}' }], 0);
     let via = ''; try { via = JSON.parse(localStorage.getItem(AI_ENDPOINT_CACHE)).via; } catch {}
-    ui.aiStatus = via === 'proxy' ? (ownKey() ? 'Verbunden ✓ – über den Server, dein Schlüssel hat nicht funktioniert' : 'Verbunden ✓ über den Server') : 'Verbunden ✓ mit deinem Schlüssel';
+    ui.aiStatus = via === 'proxy' ? (ownKey() ? 'Verbunden über den Klara-Server. Dein API-Schlüssel wurde nicht akzeptiert.' : 'Verbunden über den Klara-Server.') : 'Verbunden mit deinem API-Schlüssel.';
   } catch (e) { ui.aiStatus = `Fehler: ${e.message}`; }
   render();
 }

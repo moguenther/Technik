@@ -31,7 +31,7 @@ function compressImage(dataUrl, max = 1600, quality = 0.85) {
 }
 
 let scanRun = 0;      // Nummer des laufenden Scans – Antworten eines abgebrochenen Scans werden verworfen
-let scanImage = '';   // letztes Foto, für "Nochmal versuchen"
+let scanImage = '';   // letztes Foto, für "Erneut versuchen"
 
 async function scanPhoto(dataUrl) {
   const run = ++scanRun;
@@ -88,12 +88,12 @@ Heute ist der ${todayISO()}.`;
 function renderScanBody() {
   if (!$('scan-body')) return; // Sheet wurde inzwischen geschlossen
   $('scan-body').innerHTML = `
-    ${scanError ? `<p class="note">${esc(scanError)} Du kannst die Artikel auch einfach unten eintragen.</p>
-      <button class="btn lg secondary block mt-s" onclick="scanPhoto(scanImage)">Nochmal versuchen</button>` : ''}
+    ${scanError ? `<p class="note">${esc(scanError)} Du kannst die Lebensmittel auch unten manuell eintragen.</p>
+      <button class="btn lg secondary block mt-s" onclick="scanPhoto(scanImage)">Erneut versuchen</button>` : ''}
     <p class="group-label" id="scan-count"></p>
     <div class="list" id="scan-list"></div>
     <form class="row-form mt" onsubmit="event.preventDefault();addScanItem(this.n.value);this.reset()">
-      <input class="field" name="n" placeholder="Nicht erkannt? Hier eintragen" autocomplete="off">
+      <input class="field" name="n" placeholder="Weiteres Lebensmittel eintragen" autocomplete="off">
       <button class="btn lg secondary">Hinzufügen</button>
     </form>
     <button class="btn lg block mt" id="scan-confirm" onclick="confirmScan()"></button>`;
@@ -104,7 +104,7 @@ function renderScanBody() {
 function renderScan() {
   if (!$('scan-list')) return;
   const n = scan.filter(x => x.on).length;
-  $('scan-count').textContent = scan.length ? `${scan.length} erkannt – falsch Erkanntes abhaken` : 'Noch keine Artikel';
+  $('scan-count').textContent = scan.length ? `${scan.length} erkannt · Falsche Treffer bitte abwählen` : 'Noch keine Lebensmittel';
   $('scan-list').hidden = !scan.length;
   $('scan-list').innerHTML = scan.map((x, i) => `
     <div class="row ${x.on ? '' : 'off'}">
@@ -119,7 +119,7 @@ function renderScan() {
     </div>`).join('');
   const btn = $('scan-confirm');
   btn.disabled = !n;
-  btn.textContent = n ? `${n} Artikel in den Vorrat übernehmen` : 'Nichts ausgewählt';
+  btn.textContent = n ? `${n} Lebensmittel in den Vorrat übernehmen` : 'Keine Lebensmittel ausgewählt';
 }
 
 function setScanDays(i, input) {
@@ -147,6 +147,6 @@ function confirmScan() {
       if (!s.done && chosen.some(x => matches(s.name, x.name))) { s.done = true; ticked++; }
     });
   }
-  toast(`${chosen.length} in den Vorrat übernommen${ticked ? ` · ${ticked} auf der Einkaufsliste abgehakt` : ''}`);
+  toast(`${chosen.length} Lebensmittel in den Vorrat übernommen${ticked ? ` · ${ticked} auf der Einkaufsliste abgehakt` : ''}`);
   save(); closeSheet(); render();
 }

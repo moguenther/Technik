@@ -26,18 +26,18 @@ Danach `http://localhost:8000` öffnen.
 
 | Bereich | Was passiert |
 |---|---|
-| **Erster Start** | Fragt Ernährung, Portionen, Allergien und Unverträglichkeiten ab, holt die Einwilligung für die KI ein. Vorrat und Einkaufsliste starten leer, „Heute“ führt zum ersten Schritt: Kühlschrank scannen oder eintippen |
-| **Erinnerungen** | Oben auf „Heute“ steht, was heute oder morgen abläuft oder schon abgelaufen ist, mit „Rezepte dafür“. Eine Zahl am Vorrat-Tab zeigt die Anzahl. Nur in der App, keine Push-Nachrichten |
-| **Tagesfokus** | Bei jedem Öffnen: Einkaufen ja/nein, Zeit, Lust auf (leicht/herzhaft/süß) |
-| **Heute** | Rezepte „Ohne Einkauf“ und „Mit Einkauf“, sortiert nach der Auswahl im Tagesfokus (Geschmack, Zeit), Vorrat, Ablaufdatum und Gelerntem. „Deine KI-Vorschläge“ zeigt nur, was zur Auswahl passt; per Knopf erfindet die KI passende |
-| **Wunsch-Suche** | Beim Tippen erscheinen sofort passende eigene Rezepte, „Vorschlagen“ lässt die KI neue erfinden |
+| **Erster Start** | Fragt Ernährung, Portionen, Allergien und Unverträglichkeiten ab, holt die Einwilligung für die KI ein. Vorrat und Einkaufsliste starten leer, „Heute“ führt zum ersten Schritt: Vorrat scannen oder manuell eingeben |
+| **Erinnerungen** | Oben auf „Heute“ steht, was heute oder morgen abläuft oder schon abgelaufen ist, mit „Passende Rezepte“. Eine Zahl am Vorrat-Tab zeigt die Anzahl. Nur in der App, keine Push-Nachrichten |
+| **Tagesfokus** | Bei jedem Öffnen: Einkaufen ja/nein, Zeit, Geschmack (leicht/herzhaft/süß) |
+| **Heute** | Rezepte „Ohne Einkauf“ und „Mit Einkauf“, sortiert nach der Auswahl im Tagesfokus (Geschmack, Zeit), Vorrat, Ablaufdatum und Bewertungen. „Deine KI-Vorschläge“ zeigt nur, was zur Auswahl passt; per Knopf erstellt die KI passende |
+| **Wunsch-Suche** | Beim Tippen erscheinen sofort passende eigene Rezepte, „Vorschlagen“ lässt die KI neue erstellen |
 | **Rezept** | Portionen mit −/+ ändern (Mengen werden umgerechnet), fehlende Zutaten auf die Einkaufsliste, mit KI anpassen („vegan“, „für 4 Personen“ …), merken (♡), KI-Bild bzw. passendes Foto |
 | **Gekocht** | Bewertung und Aufwand trainieren die Empfehlungen, verbrauchte Mengen werden abgezogen (200 g Feta − 80 g = 120 g) |
-| **Vorrat** | Mit Menge eingeben („200 g Feta“), Haltbarkeit wird geschätzt und zählt täglich herunter. Antippen öffnet den Artikel: Menge und Ablaufdatum von Hand ändern, „Aufgebraucht“ oder „Weggeworfen“ |
+| **Vorrat** | Mit Menge eingeben („200 g Feta“), Haltbarkeit wird geschätzt und zählt täglich herunter. Antippen öffnet den Artikel: Menge und Ablaufdatum von Hand ändern, „Verbraucht“ oder „Weggeworfen“ |
 | **Foto-Scan** | Foto vom Kühlschrank oder Einkauf: Die KI erkennt alles und liest lesbare MHDs, die Liste lässt sich per Häkchen korrigieren und ergänzen |
 | **Einkauf** | Liste nach Kategorien, Teilen, Einkauf scannen hakt Gekauftes automatisch ab |
-| **Profil** | Darstellung (Automatisch/Hell/Dunkel), Ernährung, Allergien (alle 14 EU-Hauptallergene) und Unverträglichkeiten, Portionen („Ich koche meistens für“), Lieblingsgerichte, gemerkte Rezepte, Gelerntes |
-| **Sichern & Synchronisieren** | Im Profil: Geräte per Sync-Code oder Link verbinden (ohne Konto, verschlüsselt), Backup als Datei herunterladen und laden |
+| **Profil** | Darstellung (Automatisch/Hell/Dunkel), Ernährung, Allergien (alle 14 EU-Hauptallergene) und Unverträglichkeiten, Portionen („Standardportionen“), Lieblingsgerichte, gemerkte Rezepte, Vorlieben laut Bewertungen |
+| **Sichern und synchronisieren** | Im Profil: Geräte per Sync-Code oder Link verbinden (ohne Konto, verschlüsselt), Backup als Datei erstellen und wiederherstellen |
 | **Bilanz** | Unten im Profil: gerettete Lebensmittel, gesparte Euro, Verwertungsquote und Weggeworfenes – pro Monat oder insgesamt |
 
 ## Wo KI eingesetzt wird und wo nicht
@@ -89,7 +89,7 @@ Der API-Schlüssel darf nicht im Browser-Code stehen, sonst kann ihn jeder ausle
 
 1. In Cloudflare unter *Storage & Databases → KV* einen Namespace anlegen, z. B. `klara-sync`.
 2. Im Worker unter *Settings → Bindings → Add → KV namespace* diesen Namespace mit dem Variablennamen **`SYNC`** verbinden und neu deployen.
-3. In Klara: *Profil → Sichern & Synchronisieren → Synchronisierung einrichten*. Danach den Link teilen oder auf dem zweiten Gerät den Code eingeben.
+3. In Klara: *Profil → Sichern und synchronisieren → Synchronisierung einrichten*. Danach den Link teilen oder auf dem zweiten Gerät den Code eingeben.
 
 Der kostenlose Cloudflare-Plan reicht dafür: 1.000 Schreib- und 100.000 Lesevorgänge pro Tag.
 

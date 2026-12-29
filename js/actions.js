@@ -27,7 +27,7 @@ function addFridge(text) {
   if (!name) return;
   const guess = lookupShelf(name);
   addFridgeItem(name, guess.days, guess.icon, amount);
-  toast(`${cap(name)} · hält ca. ${guess.days} Tage`);
+  toast(`${cap(name)} hinzugefügt · ca. ${guess.days} Tage haltbar`);
   save(); renderAndStay();
 }
 
@@ -48,7 +48,7 @@ function setItemDate(days, estimate = false) {
   if (estimate) days = lookupShelf($('item-form').n.value).days; // der Name kann gerade geändert worden sein
   input.value = isoIn(days);
   input.dataset.estimate = estimate ? 1 : '';
-  $('item-hint').textContent = estimate ? `Geschätzt: ${lookupShelf($('item-form').n.value).days} Tage ab heute` : 'Von dir festgelegt';
+  $('item-hint').textContent = estimate ? `Geschätzt: ${lookupShelf($('item-form').n.value).days} Tage ab heute.` : 'Von dir festgelegt.';
 }
 
 /* ---------- Statistik ---------- */
@@ -66,7 +66,7 @@ function finishItem(id, kind) {
   logStat(item, null, kind === 'weggeworfen' ? kind : usedKind(item));
   state.fridge = state.fridge.filter(i => i.id !== id);
   save(); closeSheet(); render();
-  toast(kind === 'weggeworfen' ? `${item.name} als weggeworfen notiert` : `${item.name} verwertet 👍`);
+  toast(kind === 'weggeworfen' ? `${item.name} als weggeworfen erfasst` : `${item.name} als verbraucht erfasst`);
 }
 
 // Abgelaufenes zu entfernen zählt als weggeworfen
@@ -86,7 +86,7 @@ function addShop(name, amount = '', source = '') {
 
 function addShopInput(text) {
   const { name, amount } = parseAmount(text);
-  if (addShop(name, amount)) { save(); renderAndStay(); } else if (name) toast('Steht schon auf der Liste');
+  if (addShop(name, amount)) { save(); renderAndStay(); } else if (name) toast('Bereits auf der Einkaufsliste');
 }
 function toggleShop(id) { const i = state.shopping.find(x => x.id === id); if (i) i.done = !i.done; save(); render(); }
 function removeShop(id) { state.shopping = state.shopping.filter(i => i.id !== id); save(); render(); }
@@ -94,22 +94,22 @@ function clearDone() { state.shopping = state.shopping.filter(i => !i.done); sav
 
 function setTheme(t) { state.profile.theme = t; applyTheme(t); save(); }
 
-function setDefaultServings(n) { state.profile.servings = n; save(); render(); toast(`Rezepte jetzt für ${n} ${n === 1 ? 'Person' : 'Personen'}`); }
+function setDefaultServings(n) { state.profile.servings = n; save(); render(); toast(`Standardportionen: ${n} ${n === 1 ? 'Person' : 'Personen'}`); }
 
 function addMissing(id) {
   const r = findRecipe(id);
   if (!r) return;
   const added = analyze(r, ui.servings).missing.filter(m => addShop(m.name, m.amount, r.title)).length;
-  toast(added ? `${added} ${added === 1 ? 'Zutat' : 'Zutaten'} auf der Einkaufsliste` : 'Steht schon alles auf der Liste');
+  toast(added ? `${added} ${added === 1 ? 'Zutat' : 'Zutaten'} zur Einkaufsliste hinzugefügt` : 'Bereits auf der Einkaufsliste');
   save(); closeSheet(); render();
 }
 
 async function shareList() {
   const open = state.shopping.filter(i => !i.done);
-  if (!open.length) return toast('Es ist nichts mehr offen');
+  if (!open.length) return toast('Keine offenen Artikel auf der Einkaufsliste');
   const text = 'Einkaufsliste\n' + open.map(i => `• ${i.name}${i.amount ? ` (${i.amount})` : ''}`).join('\n');
   if (navigator.share) { navigator.share({ title: 'Einkaufsliste', text }).catch(() => {}); return; }
-  toast(await copyText(text) ? 'Liste kopiert' : 'Kopieren wird hier nicht unterstützt');
+  toast(await copyText(text) ? 'Einkaufsliste kopiert' : 'Kopieren wird hier nicht unterstützt');
 }
 
 function setDiet(d) { state.profile.diet = d; save(); render(); }
@@ -131,14 +131,14 @@ function toggleSave(id, btn) {
   else state.saved.unshift(JSON.parse(JSON.stringify(r)));
   const on = isSaved(r);
   if (btn) btn.textContent = on ? '♥ Gemerkt' : '♡ Merken';
-  toast(on ? 'Gemerkt – erscheint jetzt in deinen Vorschlägen' : 'Nicht mehr gemerkt');
+  toast(on ? 'Rezept gemerkt' : 'Rezept nicht mehr gemerkt');
   save(); render();
 }
 function unsave(id) { state.saved = state.saved.filter(s => s.id !== id); save(); render(); }
 
 function resetMemory() {
   state.memory = { effort: 1, flavor: { leicht: 1, herzhaft: 1, suess: 1 } };
-  save(); render(); toast('Gelerntes zurückgesetzt');
+  save(); render(); toast('Vorlieben zurückgesetzt');
 }
 
 function saveFeedback(id) {
@@ -163,6 +163,6 @@ function saveFeedback(id) {
   state.history.length = Math.min(100, state.history.length);
   save(); closeSheet(); render();
   toast(emptied + reduced
-    ? `Vorrat aktualisiert · ${[reduced && `${reduced} weniger`, emptied && `${emptied} leer`].filter(Boolean).join(', ')}${rescued ? ` · ${rescued} gerettet 🌱` : ''}`
-    : 'Danke! Klara merkt sich das.');
+    ? `Vorrat aktualisiert · ${[reduced && `${reduced} reduziert`, emptied && `${emptied} verbraucht`].filter(Boolean).join(', ')}${rescued ? ` · ${rescued} gerettet` : ''}`
+    : 'Bewertung gespeichert');
 }

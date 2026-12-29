@@ -304,7 +304,7 @@ const ui = { tab: 'heute', loading: false, adapting: false, aiStatus: '', statsA
 // Schreibt den Stand in den Browser. Ist der Speicher voll, läuft die App weiter und sagt Bescheid.
 function store() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-  catch { toast('Speicher voll – die letzte Änderung konnte nicht gesichert werden', 5000); }
+  catch { toast('Der Speicher ist voll. Die letzte Änderung konnte nicht gesichert werden.', 5000); }
 }
 
 // In die Zwischenablage kopieren – mit Ersatzweg, weil es navigator.clipboard nur über https gibt
