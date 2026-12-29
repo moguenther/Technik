@@ -26,6 +26,18 @@ function render() {
   if (ui.tab === 'heute') renderWishMatches();
 }
 
+// Neuaufbau im Hintergrund (Synchronisierung, Bilder geladen): Was gerade getippt wird, bleibt stehen
+function softRender() {
+  const view = $(`view-${ui.tab}`), a = document.activeElement;
+  const typing = a && a.tagName === 'INPUT' && view.contains(a) ? { p: a.placeholder, v: a.value, s: a.selectionStart } : null;
+  render();
+  const el = typing && [...view.querySelectorAll('input')].find(i => i.placeholder === typing.p);
+  if (!el) return;
+  el.value = typing.v; el.focus({ preventScroll: true });
+  el.dispatchEvent(new Event('input')); // Wunschfeld: auch den gemerkten Text wieder angleichen
+  try { el.setSelectionRange(typing.s, typing.s); } catch {}
+}
+
 function go(tab) { ui.tab = tab; render(); window.scrollTo(0, 0); }
 
 $('photo-input').addEventListener('change', e => {
@@ -44,12 +56,19 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 
 render();
 loadImages();
-requestPersistence().then(render);
+requestPersistence().then(softRender);
 if (checkSyncLink()) {}                            // Sync-Link geöffnet: erst verbinden
 else if (!state.onboarded) openOnboarding();      // erster Start: Profil abfragen
 else if (state.focus.date !== todayISO()) openFocus(); // danach einmal pro Tag: Tagesfokus
 
 // Synchronisierung: beim Start, beim Zurückkehren zur App und wenn das Netz wieder da ist
+let shownDay = todayISO();
 pullSync();
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullSync(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (shownDay !== todayISO()) { shownDay = todayISO(); softRender(); } // über Nacht offen: Resttage neu rechnen
+  pullSync();
+});
+setInterval(() => { if (document.visibilityState === 'visible') pullSync(); }, 30000); // offene Geräte halten sich gegenseitig aktuell
+addEventListener('hashchange', checkSyncLink);     // Sync-Link in einem schon offenen Tab
 addEventListener('online', () => pushSync());

@@ -130,7 +130,7 @@ button:disabled { opacity: .4; cursor: default; }
 .check.on { background: var(--blue); border-color: var(--blue); }
 .row.done .t { color: var(--text3); text-decoration: line-through; }
 .row.off .icon, .row.off .inline, .row.off .t, .row.off .s { opacity: .35; }
-.row.off .inline.grow, .row.off .t { text-decoration: line-through; }
+.row.off .grow > .inline, .row.off .t { text-decoration: line-through; }
 .badge.ok { color: var(--green); background: color-mix(in srgb, var(--green) 15%, transparent); }
 .badge { font-size: 12px; font-weight: 600; color: var(--warn); background: var(--warn-bg); padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
 .hscroll { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
@@ -138,6 +138,8 @@ button:disabled { opacity: .4; cursor: default; }
 .progress { height: 4px; background: var(--fill); border-radius: 2px; overflow: hidden; margin-top: 24px; }
 .progress i { display: block; height: 100%; background: var(--blue); transition: width .3s; }
 .inline { border: 0; background: none; outline: none; font-size: 16px; min-width: 0; }
+.row .grow > .inline { width: 100%; }
+.inline.amount { font-size: 13px; color: var(--text2); }
 .inline.days { width: 48px; text-align: right; }
 
 /* Rezepte */
@@ -187,8 +189,8 @@ dialog[open] { animation: pop .3s cubic-bezier(.2,.8,.2,1); }
 
 #toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 100;
   transform: translate(-50%, 16px); opacity: 0; pointer-events: none; transition: all .3s ease;
-  background: rgba(29,29,31,.92); color: #fff; padding: 11px 20px; border-radius: 980px; font-size: 15px;
-  max-width: calc(100% - 40px); text-align: center; }
+  background: rgba(44,44,46,.97); border: .5px solid rgba(255,255,255,.18); box-shadow: 0 8px 28px rgba(0,0,0,.25); color: #fff; padding: 11px 20px; border-radius: 22px; font-size: 15px; line-height: 1.35;
+  width: max-content; max-width: min(440px, calc(100% - 40px)); text-align: center; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (min-width: 768px) { #toast { bottom: 32px; } }
 

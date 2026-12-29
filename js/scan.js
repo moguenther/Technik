@@ -9,29 +9,39 @@ let scanError = '';
 
 function startScan(mode) { scanMode = mode; $('photo-input').click(); }
 
-function compressImage(dataUrl, maxWidth = 1600, quality = 0.85) {
+// Verkleinert ein Bild → { data: base64, mime }. Kann der Browser es nicht lesen (z. B. HEIC), geht das Original raus.
+function compressImage(dataUrl, max = 1600, quality = 0.85) {
   return new Promise(resolve => {
+    const original = () => resolve({ data: dataUrl.split(',')[1], mime: dataUrl.match(/^data:([^;,]+)/)?.[1] || 'image/jpeg' });
     const img = new Image();
     img.onload = () => {
-      const scale = Math.min(1, maxWidth / img.width);
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      resolve(c.toDataURL('image/jpeg', quality).split(',')[1]);
+      try {
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); // durchsichtige PNGs würden sonst schwarz
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        resolve({ data: c.toDataURL('image/jpeg', quality).split(',')[1], mime: 'image/jpeg' });
+      } catch { original(); }
     };
-    img.onerror = () => resolve(dataUrl.split(',')[1]);
+    img.onerror = original;
     img.src = dataUrl;
   });
 }
 
+let scanRun = 0;      // Nummer des laufenden Scans – Antworten eines abgebrochenen Scans werden verworfen
+let scanImage = '';   // letztes Foto, für "Nochmal versuchen"
+
 async function scanPhoto(dataUrl) {
-  scan = []; scanError = '';
+  const run = ++scanRun;
+  scan = []; scanError = ''; scanImage = dataUrl;
   const isShop = scanMode === 'einkauf';
   startProgress('scan', 35, ['Foto wird vorbereitet …', 'Lebensmittel werden gesucht …', 'Verpackungen werden gelesen …', 'Haltbarkeit wird geschätzt …', 'Fast fertig …']);
   openSheet(`
     <div class="sh"><span>${isShop ? 'Einkauf scannen' : 'Vorrat scannen'}</span><button class="btn plain" onclick="closeSheet()">Abbrechen</button></div>
     <div class="sb">
-      <div class="thumb big"><img src="${dataUrl}" alt=""></div>
+      <div class="thumb big"><img src="${dataUrl}" alt="Dein Foto" onerror="this.remove()"></div>
       <div id="scanning">${progressBox('scan', 'Lebensmittel werden erkannt')}</div>
       <div id="scan-body"></div>
     </div>`);
@@ -45,21 +55,28 @@ daysRemaining = realistische Haltbarkeit ab heute in Tagen (1–365).
 bestBefore = aufgedrucktes Mindesthaltbarkeitsdatum als JJJJ-MM-TT, nur wenn es auf dem Foto lesbar ist, sonst leer.
 Heute ist der ${todayISO()}.`;
   try {
-    const data = await compressImage(dataUrl);
-    const out = await askAI([{ text: prompt }, { inlineData: { mimeType: 'image/jpeg', data } }], 0.2);
-    const list = Array.isArray(out) ? out : out?.items;
-    if (!Array.isArray(list) || !list.length) throw new Error('Auf dem Foto wurden keine Lebensmittel erkannt.');
+    const { data, mime } = await compressImage(dataUrl);
+    const list = await askAI([{ text: prompt }, { inlineData: { mimeType: mime, data } }], 0.2, out => {
+      const l = Array.isArray(out) ? out : out?.items || out?.lebensmittel;
+      if (!Array.isArray(l)) throw new Error('Keine Liste erhalten');
+      return l;
+    });
+    if (run !== scanRun) return;                 // inzwischen abgebrochen oder neues Foto
+    if (!list.length) throw new Error('Auf dem Foto wurden keine Lebensmittel erkannt.');
     list.forEach(x => {
+      if (typeof x === 'string') x = { name: x };
+      if (!x) return;
       const name = cap(String(x.name || '').trim());
       if (!name || scan.some(s => lc(s.name) === lc(name))) return;
       const guess = lookupShelf(name);
       // Lesbares MHD schlägt die Schätzung
-      const mhd = /^\d{4}-\d{2}-\d{2}$/.test(x.bestBefore || '') ? Math.round((fromISO(x.bestBefore) - midnight()) / 864e5) : null;
+      const mhd = /^\d{4}-\d{2}-\d{2}$/.test(x.bestBefore || '') && !isNaN(fromISO(x.bestBefore)) ? Math.round((fromISO(x.bestBefore) - midnight()) / 864e5) : null;
       const read = mhd != null && mhd >= 0 && mhd <= 730;
-      scan.push({ name, amount: String(x.amount || ''), icon: x.icon || guess.icon, manual: read,
+      scan.push({ name, amount: String(x.amount || ''), icon: String(x.icon || guess.icon).slice(0, 12), manual: read,
         days: read ? mhd : Math.min(365, Math.max(1, parseInt(x.daysRemaining, 10) || guess.days)), on: true });
     });
   } catch (e) {
+    if (run !== scanRun) return;
     scanError = e.message;
   }
   await finishProgress('scan', !scanError);
@@ -71,7 +88,8 @@ Heute ist der ${todayISO()}.`;
 function renderScanBody() {
   if (!$('scan-body')) return; // Sheet wurde inzwischen geschlossen
   $('scan-body').innerHTML = `
-    ${scanError ? `<p class="note">Die KI konnte das Foto nicht auswerten (${esc(scanError)}). Trag die Artikel einfach unten ein.</p>` : ''}
+    ${scanError ? `<p class="note">${esc(scanError)} Du kannst die Artikel auch einfach unten eintragen.</p>
+      <button class="btn lg secondary block mt-s" onclick="scanPhoto(scanImage)">Nochmal versuchen</button>` : ''}
     <p class="group-label" id="scan-count"></p>
     <div class="list" id="scan-list"></div>
     <form class="row-form mt" onsubmit="event.preventDefault();addScanItem(this.n.value);this.reset()">
@@ -92,13 +110,22 @@ function renderScan() {
     <div class="row ${x.on ? '' : 'off'}">
       <button class="check ${x.on ? 'on' : ''}" onclick="scan[${i}].on=!scan[${i}].on;renderScan()" aria-label="${x.on ? 'Abwählen' : 'Auswählen'}">${x.on ? '✓' : ''}</button>
       <span class="icon">${esc(x.icon)}</span>
-      <input class="inline grow" value="${esc(x.name)}" onchange="scan[${i}].name=this.value" aria-label="Name">
-      <input class="inline days" type="number" min="1" max="365" value="${x.days}" onchange="scan[${i}].days=Math.max(1,+this.value||1)" aria-label="Haltbarkeit in Tagen">
-      <span class="s">${x.manual ? 'Tage (MHD)' : 'Tage'}</span>
+      <div class="grow">
+        <input class="inline" value="${esc(x.name)}" onchange="scan[${i}].name=this.value" aria-label="Name">
+        <input class="inline amount" value="${esc(x.amount)}" onchange="scan[${i}].amount=this.value.trim()" placeholder="Menge" aria-label="Menge">
+      </div>
+      <input class="inline days" type="number" inputmode="numeric" min="0" max="730" value="${x.days}" onchange="setScanDays(${i}, this)" aria-label="Haltbarkeit in Tagen">
+      <span class="s">${x.manual ? 'Tage ✓' : 'Tage'}</span>
     </div>`).join('');
   const btn = $('scan-confirm');
   btn.disabled = !n;
   btn.textContent = n ? `${n} Artikel in den Vorrat übernehmen` : 'Nichts ausgewählt';
+}
+
+function setScanDays(i, input) {
+  scan[i].days = Math.min(730, Math.max(0, Math.round(+input.value) || 0));
+  scan[i].manual = true; // von Hand gesetzt = kein Schätzwert mehr
+  renderScan();
 }
 
 function addScanItem(text) {

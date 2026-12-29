@@ -11,7 +11,17 @@ const SHELF = { // Name: [typische Haltbarkeit in Tagen, Icon]
   salat: [4, '🥗'], karotten: [14, '🥕'], kartoffeln: [25, '🥔'], zwiebeln: [25, '🧅'], knoblauch: [30, '🧄'],
   pilze: [4, '🍄'], champignons: [4, '🍄'], beeren: [2, '🫐'], äpfel: [21, '🍎'], apfel: [21, '🍎'], bananen: [5, '🍌'],
   avocado: [4, '🥑'], zitrone: [14, '🍋'], kürbis: [20, '🎃'], tofu: [10, '🧊'], kichererbsen: [365, '🥫'], linsen: [365, '🫘'],
-  bohnen: [365, '🥫'], nudeln: [365, '🍝'], reis: [365, '🍚'], haferflocken: [180, '🥣'], mehl: [180, '🌾'], brot: [4, '🍞']
+  bohnen: [365, '🥫'], nudeln: [365, '🍝'], reis: [365, '🍚'], haferflocken: [180, '🥣'], mehl: [180, '🌾'], brot: [4, '🍞'],
+  kokosmilch: [365, '🥥'], haferdrink: [6, '🥛'], hafermilch: [6, '🥛'], sojamilch: [6, '🥛'], mandelmilch: [6, '🥛'], erdnussbutter: [120, '🥜'],
+  schinken: [5, '🥓'], salami: [14, '🥓'], speck: [14, '🥓'], wurst: [5, '🌭'], würstchen: [5, '🌭'], thunfisch: [365, '🥫'], garnelen: [2, '🦐'],
+  schmand: [8, '🥣'], skyr: [10, '🥣'], hummus: [6, '🥣'], brokkoli: [5, '🥦'], blumenkohl: [7, '🥦'], lauch: [8, '🥬'], ingwer: [21, '🫚'],
+  frühlingszwiebeln: [6, '🧅'], süßkartoffeln: [20, '🍠'], aubergine: [6, '🍆'], radieschen: [5, '🥬'], rucola: [3, '🥬'], sellerie: [14, '🥬'],
+  kohl: [14, '🥬'], mais: [365, '🌽'], erbsen: [180, '🫛'], basilikum: [5, '🌿'], petersilie: [5, '🌿'], schnittlauch: [5, '🌿'], kräuter: [5, '🌿'],
+  orangen: [14, '🍊'], birnen: [7, '🍐'], trauben: [5, '🍇'], erdbeeren: [2, '🍓'], mango: [5, '🥭'], ananas: [5, '🍍'], kiwi: [10, '🥝'],
+  pfirsich: [4, '🍑'], melone: [6, '🍉'], brötchen: [2, '🥐'], toast: [7, '🍞'], tortilla: [30, '🌯'], couscous: [365, '🌾'], quinoa: [365, '🌾'],
+  'passierte tomaten': [365, '🥫'], tomatenmark: [180, '🥫'], ketchup: [90, '🍅'], senf: [120, '🍯'], honig: [365, '🍯'], marmelade: [60, '🍓'],
+  sojasauce: [365, '🧂'], olivenöl: [365, '🫒'], öl: [365, '🫒'], essig: [365, '🧂'], zucker: [365, '🧂'], salz: [365, '🧂'], schokolade: [180, '🍫'],
+  nüsse: [90, '🥜'], mandeln: [90, '🥜'], kaffee: [180, '☕'], tee: [365, '🍵'], wasser: [365, '💧'], saft: [90, '🧃']
 };
 
 // Durchschnittspreise für die Statistik: [€ pro kg bzw. Liter, Gramm pro Stück/Packung]
@@ -43,7 +53,9 @@ const OFFERS = [
 ];
 
 // Grundvorrat: zählt nie als fehlende Zutat
-const PANTRY = ['wasser', 'öl', 'salz', 'pfeffer', 'oregano', 'gewürz', 'brühe', 'essig', 'zucker', 'zimt', 'knoblauch', 'zwiebel', 'nudeln'];
+const PANTRY = ['wasser', 'öl', 'salz', 'pfeffer', 'oregano', 'gewürze', 'brühe', 'essig', 'zucker', 'zimt', 'knoblauch', 'zwiebeln', 'nudeln',
+  'spaghetti', 'kräuter', 'paprikapulver', 'currypulver', 'chilipulver', 'chiliflocken', 'kreuzkümmel', 'kümmel', 'kurkuma', 'muskat', 'muskatnuss',
+  'thymian', 'rosmarin', 'lorbeerblatt', 'backpulver'];
 
 const DIETS = ['vegan', 'vegetarisch', 'pescetarisch', 'omnivor']; // von streng nach offen
 const DIET_LABEL = { vegan: 'Vegan', vegetarisch: 'Vegetarisch', pescetarisch: 'Pescetarisch', omnivor: 'Alles' };
@@ -51,25 +63,44 @@ const MOODS = { leicht: 'Leicht', herzhaft: 'Herzhaft', suess: 'Süß' };
 const MOOD_ICON = { leicht: '🥗', herzhaft: '🍲', suess: '🥞' };
 const RATING = { 1: '😕', 2: '😐', 3: '🙂', 4: '😋', 5: '🤩' };
 
-// Ernährung & Allergene werden aus den Zutatennamen abgeleitet
-const PLANT_BASED = ['kokosmilch', 'hafermilch', 'haferdrink', 'sojamilch', 'mandelmilch', 'reismilch', 'erdnussbutter', 'sojajoghurt'];
-const MEAT = ['hähnchen', 'hühnchen', 'huhn', 'rind', 'schwein', 'hackfleisch', 'speck', 'schinken', 'wurst', 'salami', 'lamm', 'pute', 'bacon', 'steak'];
-const FISH = ['lachs', 'thunfisch', 'fisch', 'garnele', 'shrimp', 'forelle', 'kabeljau'];
-const ANIMAL = ['milch', 'käse', 'feta', 'mozzarella', 'parmesan', 'sahne', 'butter', 'joghurt', 'quark', 'eier', 'honig'];
+// Ernährung & Allergene werden aus den Zutatennamen abgeleitet.
+// Schreibweise: '^ei' = Wort beginnt so, 'wein$' = Wort endet so, sonst reicht es, wenn der Text vorkommt.
+// not = Wörter, die nur so aussehen (Butternut ist keine Butter) – sie werden vor der Prüfung entfernt.
+const DAIRY = ['milch', 'käse', 'feta', 'mozzarella', 'parmesan', 'sahne', 'butter', 'joghurt', 'jogurt', 'quark', 'schmand', 'fraîche', 'fraiche', 'ricotta',
+  'mascarpone', 'skyr', 'gouda', 'emmentaler', 'halloumi', 'pecorino', 'cheddar', 'camembert', 'gorgonzola', 'gruyère', 'padano', '^brie$', 'raclette',
+  '^ghee', 'molke', 'kefir', 'burrata', 'rahm', 'tzatziki', 'yogurt', 'yoghurt', 'laktose', 'kasein', 'casein', 'crème'];
+const NOT_DAIRY = ['butternut', 'butternuss', 'butterbohne', 'buttersalat', 'butterkohl', 'kakaobutter', 'sheabutter', 'milchsäure'];
+const FOOD_KINDS = {
+  meat: { words: ['hähnchen', 'hühnchen', 'hühner', '^huhn', 'geflügel', '^rind', 'schwein', 'fleisch', '^hack$', 'speck', 'schinken', 'wurst', 'würst', 'salami',
+      '^lamm', '^pute', '^ente$', '^enten', '^gans$', '^gänse', '^kalb', 'chorizo', '^mett$', 'prosciutto', 'pancetta', 'gulasch', 'frikadelle', '^leber', 'bacon',
+      'steak', '^schnitzel', 'kaninchen', '^hirsch', '^reh$', 'mortadella', 'gelatine', 'schmalz'],
+    not: ['fleischtomate', 'fruchtfleisch', 'kürbisfleisch', 'fleischersatz', 'hühnerei', 'blumenkohlsteak', 'selleriesteak', '^rinde$'] },
+  fish: { words: ['lachs', 'fisch', 'garnele', 'shrimp', 'scampi', 'forelle', 'kabeljau', 'sardelle', 'sardine', 'makrele', '^hering', 'matjes', 'krabbe', 'muschel',
+      'calamar', 'meeresfrücht', 'dorade', 'zander', 'anchovi', 'hummer', 'austern', 'kaviar', 'surimi', 'worcester', 'dashi', '^aal$', '^tuna'],
+    not: ['austernpilz', 'austernseitling', 'muschelnudel'] },
+  animal: { words: [...DAIRY, '^ei$', '^eier', 'hühnerei', 'eigelb', 'eiweiß', 'honig', 'mayonnaise', '^mayo$', 'spätzle'],
+    not: [...NOT_DAIRY, 'honigmelone', 'eiertomate'] }
+};
 const ALLERGIES = {
-  laktose:  { label: 'Laktose',  words: ['milch', 'käse', 'feta', 'mozzarella', 'parmesan', 'sahne', 'butter', 'joghurt', 'quark', 'schmand'] },
-  gluten:   { label: 'Gluten',   words: ['nudel', 'pasta', 'spaghetti', 'mehl', 'brot', 'brötchen', 'tortilla', 'wrap', 'couscous', 'bulgur', 'weizen', 'dinkel'] },
-  nuesse:   { label: 'Nüsse',    words: ['nuss', 'nüsse', 'mandel', 'cashew', 'pistazie'] },
-  soja:     { label: 'Soja',     words: ['soja', 'tofu', 'edamame', 'tempeh', 'miso'] },
-  fruktose: { label: 'Fruktose', words: ['apfel', 'äpfel', 'birne', 'honig', 'mango', 'agave', 'trauben', 'banane'] },
-  histamin: { label: 'Histamin', words: ['tomate', 'spinat', 'käse', 'parmesan', 'wein', 'essig', 'salami', 'thunfisch', 'sauerkraut', 'avocado'] }
+  laktose:  { label: 'Laktose',  words: DAIRY, not: NOT_DAIRY },
+  gluten:   { label: 'Gluten',   words: ['nudel', 'pasta', 'spaghetti', 'penne', 'fusilli', 'tagliatelle', 'linguine', 'rigatoni', 'makkaroni', 'farfalle', 'lasagne',
+      'gnocchi', 'ravioli', 'tortellini', 'spätzle', 'ramen', '^udon', 'mehl', 'brot', 'brötchen', 'baguette', 'toast', 'ciabatta', 'fladen', 'brezel', 'zwieback',
+      'tortilla', 'wrap', '^naan', '^pita', 'burgerbun', 'couscous', 'bulgur', 'weizen', 'dinkel', 'roggen', 'gerste', 'graupen', 'grieß', 'hafer', 'müsli',
+      'panier', 'seitan', 'teig', 'crouton', 'croûton', 'keks', 'cracker', 'sojasauce', 'sojasoße', 'bier$', 'malz', 'kuskus', 'grünkern', 'emmer$', 'einkorn', 'kamut', 'panko', 'brösel',
+      'pizza', 'pfannkuchen', 'pancake', 'waffel', 'knödel', 'maultasche', 'strudel', 'kuchen', 'bagel', 'croissant'],
+    not: ['reisnudel', 'glasnudel', 'zucchininudel', 'linsennudel', 'kichererbsennudel', 'linsenpasta', 'buchweizen', 'maismehl', 'reismehl', 'mandelmehl',
+      'kichererbsenmehl', 'kokosmehl', 'kartoffelmehl', 'linsenmehl', 'kernmehl', 'maistortilla', 'reiswaffel', 'maiswaffel'] },
+  nuesse:   { label: 'Nüsse',    words: ['nuss', 'nüsse', 'mandel', 'cashew', 'pistazie', 'marzipan', 'nougat', 'nutella', 'macadamia', 'pekan', 'pinien', 'kaschu'], not: ['muskatnuss', 'kokosnuss', 'butternuss'] },
+  soja:     { label: 'Soja',     words: ['soja', 'tofu', 'edamame', 'tempeh', '^miso', 'tamari'] },
+  fruktose: { label: 'Fruktose', words: ['apfel', 'äpfel', 'birne', 'honig', '^mango', 'agave', 'traube', 'banane', 'dattel', 'rosine', '^feige'], not: ['mangold'] },
+  histamin: { label: 'Histamin', words: ['tomate', 'spinat', 'käse', 'parmesan', 'wein', 'essig', 'salami', 'thunfisch', 'sauerkraut', 'avocado', 'sojasauce', 'sojasoße'], not: ['schwein'] }
 };
 
 const SHOP_CATS = [
   ['Obst & Gemüse', 'apfel äpfel banane zitrone orange beere avocado tomate gurke zucchini spinat salat paprika karotte möhre kartoffel zwiebel knoblauch pilz champignon kürbis ingwer lauch brokkoli kohl kräuter basilikum petersilie mais'],
   ['Kühlregal', 'milch haferdrink joghurt quark sahne butter käse feta mozzarella parmesan eier tofu hummus'],
   ['Fleisch & Fisch', 'hähnchen huhn fleisch rind hack steak schwein wurst schinken speck lachs fisch thunfisch garnele'],
-  ['Vorrat', 'nudel pasta spaghetti reis mehl hafer müsli linsen kichererbsen bohnen couscous quinoa tortilla wrap kokos brühe passierte'],
+  ['Vorrat', 'nudel pasta spaghetti reis mehl hafer müsli linsen kichererbsen bohnen couscous quinoa tortilla wrap kokos brühe passierte dose'],
   ['Gewürze & Öle', 'öl essig salz pfeffer zimt curry sojasauce senf ketchup pesto honig'],
   ['Brot & Snacks', 'brot brötchen toast baguette nüsse mandel chips schokolade keks'],
   ['Getränke', 'wasser saft tee kaffee limo cola bier wein']
@@ -109,7 +140,7 @@ const RECIPES = [
     steps: ['Apfel würfeln und mit Zimt kurz andünsten.', 'Haferflocken und Haferdrink zugeben, 3 Min. cremig rühren.'] },
   { id: 'r7', title: 'Lachs auf Feldsalat und Zucchini', desc: 'Kross gebratener Lachs mit frischem Feldsalat.',
     time: 18, mood: 'leicht', kcal: 450, price: '4,20 €', img: '1467003909585-2f8a72700288',
-    ing: [['Lachsfilet', '200 g'], ['Feldsalat', '100 g'], ['Zucchini', '1 kleine'], ['Zitrone & Olivenöl', '2 EL']],
+    ing: [['Lachsfilet', '200 g'], ['Feldsalat', '100 g'], ['Zucchini', '1 kleine'], ['Zitrone', '½ Stück'], ['Olivenöl', '2 EL']],
     steps: ['Lachs trocken tupfen, auf der Hautseite 4–5 Min. braten, kurz wenden.', 'Zucchini mitbraten und auf Feldsalat mit Zitrone anrichten.'] },
   { id: 'r8', title: 'Kürbis-Kokos-Suppe', desc: 'Samtige Suppe aus Hokkaido mit Kokos und Ingwer.',
     time: 25, mood: 'herzhaft', kcal: 290, price: '1,60 €', img: '1476718406336-bb5a9690ee2a',

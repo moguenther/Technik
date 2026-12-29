@@ -53,7 +53,7 @@ document.addEventListener('click', e => {{
   const a = e.target.closest('a[href="datenschutz.html"], a[href="impressum.html"]');
   if (!a) return;
   e.preventDefault();
-  openSheet(`<div class="sh"><span></span><button class="btn plain" onclick="closeSheet()">Fertig</button></div>
+  openSheet(`<div class="sh"><span></span><button class="btn plain" onclick="state.onboarded ? closeSheet() : openOnboarding()">Fertig</button></div>
     <div class="sb legal">${{LEGAL_PAGES[a.getAttribute('href')]}}</div>`);
 }});
 </script>

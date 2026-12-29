@@ -5,13 +5,16 @@
    ========================================================= */
 const sheet = $('sheet');
 function openSheet(html) {
+  placeToast(false);            // vor dem Austausch des Inhalts in Sicherheit bringen
   sheet.innerHTML = html;
   if (!sheet.open) sheet.showModal ? sheet.showModal() : sheet.setAttribute('open', '');
+  if ($('toast').classList.contains('show')) placeToast(true);
   sheet.scrollTop = 0;
 }
-function closeSheet() { sheet.close ? sheet.close() : sheet.removeAttribute('open'); }
+function closeSheet() { placeToast(false); sheet.close ? sheet.close() : sheet.removeAttribute('open'); }
 sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
-sheet.addEventListener('close', () => { scan = []; });
+// Laufenden Scan verwerfen. Das Signal kommt verspätet – ist inzwischen ein neues Fenster offen, gehört der Scan schon dazu.
+sheet.addEventListener('close', () => { if (!sheet.open) { placeToast(false); scan = []; scanRun++; delete progress.scan; } });
 
 function seg(btn) { btn.parentNode.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b === btn); b.setAttribute('aria-pressed', b === btn); }); }
 const segVal = id => document.querySelector(`#${id} .on`)?.dataset.v;
@@ -36,14 +39,14 @@ function openOnboarding() {
     <div class="sh"><span>Willkommen</span></div>
     <div class="sb">
       <h2 class="t2">Hallo, ich bin Klara.</h2>
-      <p class="sub">Ich schlage dir Rezepte aus deinem Vorrat vor, damit weniger im Müll landet. Zwei kurze Fragen vorab.</p>
+      <p class="sub">Ich schlage dir Rezepte aus deinem Vorrat vor, damit weniger im Müll landet. Drei kurze Fragen vorab.</p>
       <p class="group-label">Wie ernährst du dich?</p>
       ${segHTML('ob-diet', DIETS.map(d => [d, DIET_LABEL[d]]), p.diet)}
       <p class="group-label">Für wie viele kochst du meistens?</p>
       ${segHTML('ob-servings', SERVING_OPTIONS, p.servings)}
       <p class="group-label">Verträgst du etwas nicht?</p>
       <div class="chips" id="ob-allergies">${Object.entries(ALLERGIES).map(([k, v]) =>
-        `<button type="button" class="chip ${p.allergies.includes(k) ? 'on' : ''}" data-v="${k}" onclick="this.classList.toggle('on')">${v.label}</button>`).join('')}</div>
+        `<button type="button" class="chip ${p.allergies.includes(k) ? 'on' : ''}" data-v="${k}" aria-pressed="${p.allergies.includes(k)}" onclick="this.setAttribute('aria-pressed', this.classList.toggle('on'))">${v.label}</button>`).join('')}</div>
       <p class="note">🔒 ${PRIVACY}</p>
       <p class="hint">Mit „Weiter“ willigst du ein, dass diese Angaben für die KI-Funktionen an Google übermittelt werden. Mehr in der <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
       <button class="btn lg block" style="margin-top:28px" onclick="finishOnboarding()">Weiter</button>
@@ -90,7 +93,7 @@ function openItem(id) {
   if (!i) return;
   const est = lookupShelf(i.name).days;
   openSheet(`
-    <div class="sh"><button class="btn plain" onclick="closeSheet()">Abbrechen</button><span>${i.icon} ${esc(i.name)}</span>
+    <div class="sh"><button class="btn plain" onclick="closeSheet()">Abbrechen</button><span>${esc(i.icon)} ${esc(i.name)}</span>
       <button class="btn plain" onclick="saveItem('${i.id}', $('item-form'))">Fertig</button></div>
     <div class="sb">
       <form id="item-form" onsubmit="event.preventDefault();saveItem('${i.id}', this)">
@@ -121,7 +124,7 @@ function openItem(id) {
 function openRecipe(id, servings = state.profile.servings) {
   const r = findRecipe(id);
   if (!r) return;
-  ui.servings = servings;
+  ui.servings = servings; ui.recipe = r;
   const a = analyze(r, servings);
   const f = servings / servingsOf(r);
   const meta = [DIET_LABEL[recipeDiet(r)], `${r.time} Min`, r.kcal && `${r.kcal} kcal`, r.price].filter(Boolean).join(' · ');
@@ -132,7 +135,7 @@ function openRecipe(id, servings = state.profile.servings) {
     </div>
     <div class="sb">
       <div class="thumb big" data-thumb="${r.id}">${thumbHTML(r)}</div>
-      <p class="eyebrow">${meta}</p>
+      <p class="eyebrow">${esc(meta)}</p>
       <h2 class="t2">${esc(r.title)}</h2>
       ${r.desc ? `<p class="sub">${esc(r.desc)}</p>` : ''}
       ${r.why ? `<p class="note">${r.ai ? '✨ ' : ''}${esc(r.why)}</p>` : ''}
@@ -149,11 +152,11 @@ function openRecipe(id, servings = state.profile.servings) {
       <p class="group-label">Mit KI anpassen</p>
       <form class="row-form" onsubmit="event.preventDefault();adaptRecipe('${r.id}', this.n.value)">
         <input class="field" name="n" placeholder="z. B. ohne Feta, mit Reis statt Nudeln" autocomplete="off">
-        <button class="btn lg secondary" id="adapt-btn">Anpassen</button>
+        <button class="btn lg secondary" id="adapt-btn" ${ui.adapting ? 'disabled' : ''}>Anpassen</button>
       </form>
       <div class="chips mt-s">${['Vegan machen', 'Günstiger', 'Schneller', 'Mit dem, was ich habe'].map(w =>
         `<button class="chip" onclick="adaptRecipe('${r.id}', '${w}')">${w}</button>`).join('')}</div>
-      <div class="mt-s" id="adapt-progress"></div>
+      <div class="mt-s" id="adapt-progress">${ui.adapting === r.id ? progressBox('adapt', 'Rezept wird angepasst') : ''}</div>
 
       ${a.missing.length ? `
         <p class="group-label">Fehlt noch</p>
@@ -178,7 +181,7 @@ function openRecipe(id, servings = state.profile.servings) {
             const info = c ? (c.rest ? `−${need} · bleibt ${c.rest}` : 'wird aufgebraucht') : (on ? 'wird entfernt' : 'bleibt im Vorrat');
             return `
             <div class="row ${on ? '' : 'off'}"><button class="check ${on ? 'on' : ''}" data-id="${i.id}" onclick="tick(this)" aria-label="${esc(i.name)} verbraucht" aria-pressed="${on}">${on ? '✓' : ''}</button>
-            <span class="icon">${i.icon}</span><div class="grow"><div class="t">${esc(i.name)}</div><div class="s">${esc(info)}</div></div>
+            <span class="icon">${esc(i.icon)}</span><div class="grow"><div class="t">${esc(i.name)}</div><div class="s">${esc(info)}</div></div>
             ${daysLeft(i) <= 3 ? '<span class="badge ok">Gerettet</span>' : ''}</div>`; }).join('')}</div>` : ''}
         <button class="btn lg block mt" onclick="saveFeedback('${r.id}')">Speichern</button>
       </div>
@@ -271,7 +274,7 @@ function reminderCard() {
       </div>
       <div class="list">${items.map(i => { const d = daysLeft(i); return `
         <button class="row" onclick="openItem('${i.id}')">
-          <span class="icon">${i.icon}</span>
+          <span class="icon">${esc(i.icon)}</span>
           <div class="grow" style="text-align:left"><div class="t">${esc(i.name)}</div>
             <div class="s"><i class="dot" style="background:${dotColor(d)}"></i>${when(d)}${i.amount ? ` · ${esc(i.amount)}` : ''}</div></div>
           <span class="chev">›</span>
@@ -330,7 +333,7 @@ function viewHeute() {
     ${reminderCard()}
 
     ${expiring.length ? section('Läuft bald ab', '', `<div class="hscroll">${expiring.map(i => { const d = daysLeft(i); return `
-      <button class="chip" onclick="openItem('${i.id}')"><i class="dot" style="background:${dotColor(d)}"></i>${i.icon} ${esc(i.name)}
+      <button class="chip" onclick="openItem('${i.id}')"><i class="dot" style="background:${dotColor(d)}"></i>${esc(i.icon)} ${esc(i.name)}
       <span class="small">${d < 0 ? 'abgelaufen' : d === 0 ? 'heute' : d === 1 ? 'morgen' : `${d} Tage`}</span></button>`; }).join('')}</div>`,
       `<button class="btn plain" onclick="go('vorrat')">Vorrat</button>`) : ''}
 
@@ -366,7 +369,7 @@ function viewVorrat() {
     ${items.length ? `
       <div class="list sec">${items.map(i => { const d = daysLeft(i); return `
         <div class="row">
-          <span class="icon">${i.icon}</span>
+          <span class="icon">${esc(i.icon)}</span>
           <button class="grow item-btn" onclick="openItem('${i.id}')">
             <div class="t">${esc(i.name)}</div>
             <div class="s"><i class="dot" style="background:${dotColor(d)}"></i>${dayText(d, !i.manual)}${i.amount ? ` · ${esc(i.amount)}` : ''}</div>
@@ -503,11 +506,11 @@ function viewProfil() {
     <p class="group-label">KI-Verbindung</p>
     <div class="card pad">
       <form onsubmit="event.preventDefault();testAI(this.k.value, this.p.value)">
-        <input class="field" name="k" type="password" value="${esc(state.ai.key)}" placeholder="API-Schlüssel" autocomplete="off">
-        <input class="field mt-s" name="p" value="${esc(state.ai.proxy)}" placeholder="Eigener Server (optional)" autocomplete="off">
+        <input class="field" name="k" type="password" value="${esc(state.ai.key)}" placeholder="Eigener API-Schlüssel (optional)" autocomplete="off">
+        <input class="field mt-s" name="p" value="${esc(state.ai.proxy)}" placeholder="Server-Adresse (optional)" autocomplete="off">
         <button class="btn lg secondary block mt-s">Verbindung testen</button>
       </form>
-      <p class="small" style="margin-top:10px">${esc(ui.aiStatus || 'Mit eigenem Server bleibt der Schlüssel geheim – nötig, sobald die App online geht.')}</p>
+      <p class="small" style="margin-top:10px">${esc(ui.aiStatus || (ownKey() ? 'Klara nutzt deinen eigenen Schlüssel.' : proxyUrl() ? 'Fertig eingerichtet: Die KI läuft über den Klara-Server, du musst hier nichts eintragen.' : 'Ohne eigenen Schlüssel geht die KI hier nicht. Über die Web-Adresse von Klara funktioniert sie sofort.'))}</p>
       <div class="sec-h" style="margin:20px 0 0;align-items:center"><span class="t">KI-Bilder für Rezepte</span>
         ${segHTML('img-toggle', [[1, 'An'], [0, 'Aus']], state.ai.images ? 1 : 0).replace(/onclick="seg\(this\)"/g, 'onclick="seg(this);setImages(+this.dataset.v)"')}</div>
       <p class="small" style="margin-top:8px">${imageStatus()}</p>

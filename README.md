@@ -20,7 +20,7 @@ python3 -m http.server 8000
 
 Danach `http://localhost:8000` öffnen.
 
-**KI-Zugang:** `config.example.js` als `config.local.js` kopieren und einen API-Schlüssel eintragen. Diese Datei ist nur für die lokale Nutzung gedacht. Alternativ den Schlüssel in der App unter *Profil → KI-Verbindung* eingeben. Mit *Verbindung testen* lässt sich prüfen, ob es klappt. `config.local.js` steht in `.gitignore` und landet nicht in Git.
+**KI-Zugang:** `config.example.js` als `config.local.js` kopieren und einen API-Schlüssel eintragen. Diese Datei ist nur für die lokale Nutzung gedacht. Alternativ den Schlüssel in der App unter *Profil → KI-Verbindung* eingeben. Mit *Verbindung testen* lässt sich prüfen, ob es klappt. `config.local.js` steht in `.gitignore` und landet nicht in Git. Ist ein eigener Schlüssel da, geht Klara damit direkt zu Google. Sonst läuft die KI über den Server aus `config.js`. Der Server nimmt nur Anfragen von der Website an, nicht von `localhost` oder einer Datei.
 
 ## Funktionen
 
@@ -45,6 +45,7 @@ Danach `http://localhost:8000` öffnen.
 - **KI (Google Gemini):** Rezepte aus einem Wunsch erfinden, Rezepte anpassen, Lebensmittel und MHD auf Fotos erkennen, Bilder für KI-Rezepte malen. Hier stoßen feste Regeln an ihre Grenzen: freier Text, Bilder, Kreativität.
 - **Regeln:** Rezept-Sortierung, Ernährungs- und Allergieprüfung, Haltbarkeit und Kategorien. Diese Ergebnisse sollen nachvollziehbar und erklärbar bleiben.
 - **Lernen aus Feedback:** einfache Gewichte. Eine Bewertung von 4–5 macht eine Geschmacksrichtung beliebter, „zu aufwendig“ bevorzugt schnelle Rezepte.
+- **Wenn die KI hakt:** Klara probiert mehrere Gemini-Modelle, wiederholt bei Überlastung und prüft, ob die Antwort vollständig ist. Erst dann kommt eine Fehlermeldung.
 - Auch KI-Rezepte laufen durch die Ernährungs- und Allergieprüfung der App. Ernährungsform und Allergene werden dabei aus den Zutatennamen abgeleitet.
 
 ## Datenschutz & Speicherung
@@ -62,7 +63,6 @@ Danach `http://localhost:8000` öffnen.
 - **Statistik ist eine Schätzung.** Euro-Werte beruhen auf Durchschnittspreisen (`PRICES` in `js/data.js`). „Gerettet“ heißt: verbraucht, als es höchstens noch 3 Tage hielt.
 - **Mengen ohne Zahl** („etwas Petersilie“) lassen sich nicht verrechnen. Der Artikel wird dann ganz oder gar nicht entfernt.
 - **Allergieprüfung über Zutatennamen** ersetzt keine eigene Prüfung.
-- **Daten sind nur auf einem Gerät.** Es gibt keine Synchronisierung.
 
 ## Als eine Datei verschicken
 
@@ -74,7 +74,7 @@ Erzeugt `V2/Klara zum Teilen.html`, die ganze App in einer Datei (ca. 150 KB), z
 
 ## Rechtliches
 
-`impressum.html` und `datenschutz.html` sind **Entwürfe**. Vor dem Veröffentlichen die orange markierten Platzhalter ausfüllen: Name, Anschrift, E-Mail, Hochschule. Die Texte ersetzen keine Rechtsberatung. Kommen neue Dienste dazu, muss die Datenschutzerklärung angepasst werden.
+`impressum.html` und `datenschutz.html` sind ausgefüllt. Die Texte ersetzen keine Rechtsberatung. Kommen neue Dienste dazu, muss die Datenschutzerklärung angepasst werden.
 
 ## Online stellen
 
@@ -99,8 +99,8 @@ Danach lässt sich Klara auf dem Handy über *Teilen → Zum Home-Bildschirm* wi
 
 ```
 index.html            Gerüst der Seite, lädt CSS und Skripte
-impressum.html        Impressum (Entwurf mit Platzhaltern)
-datenschutz.html      Datenschutzerklärung (Entwurf mit Platzhaltern)
+impressum.html        Impressum
+datenschutz.html      Datenschutzerklärung
 css/style.css         Gestaltung (hell & dunkel)
 js/env.js             prüft Speicher/Umgebung (Absicherung fürs Öffnen als Datei)
 js/theme.js           Hell/Dunkel-Umschaltung (lädt zuerst, kein Aufblitzen)

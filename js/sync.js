@@ -20,7 +20,8 @@ function newSyncCode() {
 const cleanCode = code => String(code).toUpperCase().replace(/[^A-Z0-9]/g, '');
 const formatCode = code => cleanCode(code).match(/.{1,4}/g)?.join('-') || '';
 
-const toB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+// Stück für Stück: Alles auf einmal würde bei großen Datenständen den Browser überfordern
+const toB64 = buf => { let s = ''; new Uint8Array(buf).forEach(b => { s += String.fromCharCode(b); }); return btoa(s); };
 const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 let keyCache = null;
@@ -47,11 +48,12 @@ function syncPayload() {
 
 // Übernimmt einen Stand von außen (Server oder Backup), ohne den eigenen Schlüssel zu verlieren
 function applyState(remote) {
-  const key = state.ai.key;
+  const { key, proxy } = state.ai;
   state = normalize(remote);
   state.ai.key = key || state.ai.key || '';
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); // direkt speichern: kein neuer Zeitstempel, kein Hin und Her
-  render();
+  state.ai.proxy = proxy || state.ai.proxy || '';
+  store();          // direkt speichern: kein neuer Zeitstempel, kein Hin und Her
+  softRender();
 }
 
 function setSyncStatus(text) {
@@ -60,6 +62,8 @@ function setSyncStatus(text) {
   if (el) el.textContent = text;
 }
 
+// Der Browser meldet Netzfehler nur auf Englisch ("Failed to fetch", "Load failed")
+const syncError = e => e instanceof TypeError ? 'Server nicht erreichbar' : e.message;
 const timeText = ts => new Date(ts).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 async function pushSync() {
@@ -69,17 +73,18 @@ async function pushSync() {
   try {
     const { id, key } = await syncKeys(cfg.code);
     const iv = crypto.getRandomValues(new Uint8Array(12));
+    const updated = state.updated ||= Date.now(); // zusammen mit dem Inhalt festhalten – sonst trüge ein alter Stand die neue Zeit
     const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(syncPayload())));
     const res = await fetch(`${syncServer()}/sync/${id}`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ iv: toB64(iv), data: toB64(data), updated: state.updated || Date.now() })
+      body: JSON.stringify({ iv: toB64(iv), data: toB64(data), updated })
     });
     if (res.status === 409) return pullSync(); // anderes Gerät war schneller → dessen Stand holen
     if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error?.message || `HTTP ${res.status}`);
     setSyncCfg({ ...cfg, last: Date.now() });
     setSyncStatus(`Synchronisiert · ${timeText(Date.now())}`);
   } catch (e) {
-    setSyncStatus(`Nicht synchronisiert: ${e.message}`);
+    setSyncStatus(`Nicht synchronisiert: ${syncError(e)}`);
   }
 }
 
@@ -99,15 +104,18 @@ async function pullSync(force = false) {
         const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(box.iv) }, key, fromB64(box.data));
         remote = JSON.parse(new TextDecoder().decode(plain));
       } catch { throw new Error('Daten ließen sich nicht entschlüsseln – stimmt der Code?'); }
+      if (!force && (state.updated || 0) >= box.updated) return 'ok'; // währenddessen hier etwas geändert → wird gleich hochgeladen
+      remote.updated = box.updated;
       applyState(remote);
     } else if (box.updated < (state.updated || 0)) {
       await pushSync(); // hier ist der neuere Stand
+      return ui.syncStatus.startsWith('Nicht') ? 'fehler' : 'ok';
     }
     setSyncCfg({ ...syncCfg(), last: Date.now() });
     setSyncStatus(`Synchronisiert · ${timeText(Date.now())}`);
     return 'ok';
   } catch (e) {
-    setSyncStatus(`Nicht synchronisiert: ${e.message}`);
+    setSyncStatus(`Nicht synchronisiert: ${syncError(e)}`);
     return 'fehler';
   }
 }
@@ -126,7 +134,7 @@ const NO_CRYPTO = 'Synchronisierung geht nur, wenn Klara über eine Web-Adresse 
 
 async function setupSync() {
   if (!CRYPTO_OK) return toast(NO_CRYPTO);
-  if (!syncServer()) return toast('Trag zuerst deinen eigenen Server ein (KI-Verbindung)');
+  if (!syncServer()) return toast('Trag zuerst einen Server ein (Profil → KI-Verbindung)');
   setSyncCfg({ code: newSyncCode() });
   setSyncStatus('Wird eingerichtet …');
   render();
@@ -140,8 +148,8 @@ async function connectSync(code, server) {
   if (!CRYPTO_OK) return toast(NO_CRYPTO);
   code = cleanCode(code);
   if (code.length !== 16) return toast('Der Code hat 16 Zeichen, z. B. ABCD-EFGH-JKLM-NPQR');
-  if (server) { state.ai.proxy = server.replace(/\/+$/, ''); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-  if (!syncServer()) return toast('Trag zuerst den eigenen Server ein (KI-Verbindung)');
+  if (server) { state.ai.proxy = server.replace(/\/+$/, ''); store(); }
+  if (!syncServer()) return toast('Trag zuerst einen Server ein (Profil → KI-Verbindung)');
   const before = syncCfg();
   setSyncCfg({ code: formatCode(code) });
   setSyncStatus('Verbinde …');
@@ -152,7 +160,7 @@ async function connectSync(code, server) {
     return toast(result === 'leer' ? 'Zu diesem Code gibt es noch keine Daten' : ui.syncStatus);
   }
   state.onboarded = true; // Profil kommt ja vom anderen Gerät
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  store();
   if (sheet.open) closeSheet();
   go('heute');
   toast('Verbunden – deine Daten sind da');
@@ -169,8 +177,7 @@ async function shareSync() {
   // Der Code steht hinter dem #: Dieser Teil der Adresse wird nie an einen Server geschickt
   const text = `Mein Klara-Sync-Link – nicht weitergeben, er öffnet deine Daten:\n${syncLink()}`;
   if (navigator.share) { navigator.share({ title: 'Klara verbinden', text }).catch(() => {}); return; }
-  await navigator.clipboard.writeText(syncLink());
-  toast('Link kopiert – auf dem anderen Gerät öffnen');
+  toast(await copyText(syncLink()) ? 'Link kopiert – auf dem anderen Gerät öffnen' : 'Kopieren wird hier nicht unterstützt');
 }
 
 // Öffnet jemand einen Sync-Link, wird vorher gefragt – die Daten auf diesem Gerät werden ersetzt
@@ -211,7 +218,7 @@ const facts = list => `<div class="list">${list.map(([icon, title, text]) => `
 
 // Vor dem Einrichten: was passiert, was man wissen sollte
 function openSyncGuide() {
-  if (!syncServer()) return toast('Trag zuerst deinen eigenen Server ein (KI-Verbindung)');
+  if (!syncServer()) return toast('Trag zuerst einen Server ein (Profil → KI-Verbindung)');
   openSheet(`
     <div class="sh"><span>Synchronisierung</span><button class="btn plain" onclick="closeSheet()">Abbrechen</button></div>
     <div class="sb">
@@ -222,7 +229,7 @@ function openSyncGuide() {
         'Tippe unten auf <b>„Jetzt einrichten“</b>. Klara erstellt deinen persönlichen Sync-Code.',
         'Schick dir den Code oder Link aufs zweite Gerät – z. B. per AirDrop, Nachricht an dich selbst oder E-Mail.',
         'Auf dem zweiten Gerät: Link öffnen oder in Klara unter <b>Profil → Sichern & Synchronisieren</b> den Code eingeben und <b>„Verbinden“</b> tippen.',
-        'Fertig. Änderungen erscheinen ab jetzt auf allen Geräten – meist nach wenigen Sekunden.'
+        'Fertig. Änderungen erscheinen ab jetzt auf allen Geräten – meist innerhalb einer Minute.'
       ])}
       <p class="group-label">Gut zu wissen</p>
       ${facts([
@@ -248,7 +255,7 @@ function openSyncDone() {
       <div class="code">${esc(cfg.code)}</div>
       <div class="row-form mt-s">
         <button class="btn lg" style="flex:1" onclick="shareSync()">Link teilen</button>
-        <button class="btn lg secondary" style="flex:1" onclick="navigator.clipboard.writeText('${esc(cfg.code)}').then(() => toast('Code kopiert'))">Code kopieren</button>
+        <button class="btn lg secondary" style="flex:1" onclick="copyText('${esc(cfg.code)}').then(ok => toast(ok ? 'Code kopiert' : 'Bitte von Hand kopieren'))">Code kopieren</button>
       </div>
       <p class="group-label">iPhone & iPad</p>
       ${steps([
@@ -366,7 +373,7 @@ function syncSection() {
       : `
         <p class="t">Auf allen Geräten gleich</p>
         <p class="sub">Vorrat, Einkaufsliste, Profil und Bilanz auf Handy und Laptop abgleichen – ohne Konto. Alles wird vorher verschlüsselt, der Server kann nichts mitlesen.</p>
-        ${server ? '' : '<p class="note">Dafür brauchst du deinen eigenen Server – trag ihn unten bei „KI-Verbindung“ ein (siehe README).</p>'}
+        ${server ? '' : '<p class="note">Als Datei geöffnet geht das nicht. Öffne dafür Klara über die Web-Adresse: <a href="https://moguenther.github.io/Technik/">moguenther.github.io/Technik</a></p>'}
         <button class="btn lg block mt" onclick="openSyncGuide()" ${server ? '' : 'disabled'}>Synchronisierung einrichten</button>
         <form class="row-form mt-s" onsubmit="event.preventDefault();connectSync(this.c.value)">
           <input class="field" name="c" placeholder="Code vom anderen Gerät" autocomplete="off" autocapitalize="characters" ${server ? '' : 'disabled'}>
