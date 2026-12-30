@@ -75,7 +75,7 @@ function removeFridge(id) {
   if (item && daysLeft(item) < 0) logStat(item, null, 'weggeworfen');
   state.fridge = state.fridge.filter(i => i.id !== id); save(); render();
 }
-function clearFridge() { if (confirm('Alle Lebensmittel aus dem Vorrat entfernen?')) { state.fridge = []; save(); render(); } }
+function clearFridge() { if (confirm(tr('Alle Lebensmittel aus dem Vorrat entfernen?'))) { state.fridge = []; save(); render(); } }
 
 function addShop(name, amount = '', source = '') {
   name = cap(String(name).trim());
@@ -107,8 +107,8 @@ function addMissing(id) {
 async function shareList() {
   const open = state.shopping.filter(i => !i.done);
   if (!open.length) return toast('Keine offenen Artikel auf der Einkaufsliste');
-  const text = 'Einkaufsliste\n' + open.map(i => `• ${i.name}${i.amount ? ` (${i.amount})` : ''}`).join('\n');
-  if (navigator.share) { navigator.share({ title: 'Einkaufsliste', text }).catch(() => {}); return; }
+  const text = tr('Einkaufsliste') + '\n' + open.map(i => `• ${i.name}${i.amount ? ` (${i.amount})` : ''}`).join('\n');
+  if (navigator.share) { navigator.share({ title: tr('Einkaufsliste'), text }).catch(() => {}); return; }
   toast(await copyText(text) ? 'Einkaufsliste kopiert' : 'Kopieren wird hier nicht unterstützt');
 }
 
@@ -159,7 +159,7 @@ function saveFeedback(id) {
     if (c && c.rest) { item.amount = c.rest; reduced++; }
     else { state.fridge = state.fridge.filter(i => i.id !== item.id); emptied++; }
   });
-  state.history.unshift({ title: r.title, rating, date: new Date().toLocaleDateString('de-DE') });
+  state.history.unshift({ title: r.title, rating, date: new Date().toLocaleDateString(LOCALE) });
   state.history.length = Math.min(100, state.history.length);
   save(); closeSheet(); render();
   toast(emptied + reduced

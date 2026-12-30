@@ -65,7 +65,7 @@ function setSyncStatus(text) {
 
 // Der Browser meldet Netzfehler nur auf Englisch ("Failed to fetch", "Load failed")
 const syncError = e => e instanceof TypeError ? 'Der Server ist nicht erreichbar.' : e.message;
-const timeText = ts => new Date(ts).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+const timeText = ts => new Date(ts).toLocaleString(LOCALE, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 // Wurde die Synchronisierung während des Wartens beendet, darf die alte Anfrage nichts mehr ändern
 const stillSynced = cfg => syncCfg().code === cfg.code;
@@ -175,7 +175,7 @@ async function connectSync(code, server) {
 }
 
 function disconnectSync() {
-  if (!confirm('Synchronisierung auf diesem Gerät beenden? Deine Daten bleiben auf allen Geräten erhalten.')) return;
+  if (!confirm(tr('Synchronisierung auf diesem Gerät beenden? Deine Daten bleiben auf allen Geräten erhalten.'))) return;
   setSyncCfg(null); ui.syncStatus = ''; render();
 }
 
@@ -183,8 +183,8 @@ const syncLink = () => `${location.origin}${location.pathname}#sync=${cleanCode(
 
 async function shareSync() {
   // Der Code steht hinter dem #: Dieser Teil der Adresse wird nie an einen Server geschickt
-  const text = `Klara-Sync-Link (bitte nicht weitergeben, er ermöglicht den Zugriff auf deine Daten):\n${syncLink()}`;
-  if (navigator.share) { navigator.share({ title: 'Klara verbinden', text }).catch(() => {}); return; }
+  const text = `${tr('Klara-Sync-Link (bitte nicht weitergeben, er ermöglicht den Zugriff auf deine Daten):')}\n${syncLink()}`;
+  if (navigator.share) { navigator.share({ title: tr('Klara verbinden'), text }).catch(() => {}); return; }
   toast(await copyText(syncLink()) ? 'Sync-Link kopiert' : 'Kopieren wird hier nicht unterstützt');
 }
 
@@ -337,8 +337,8 @@ async function importBackup(file) {
   let backup;
   try { backup = JSON.parse(await file.text()); } catch { return toast('Die Datei ist kein gültiges Klara-Backup.'); }
   if (backup?.app !== 'klara' || !Array.isArray(backup.state?.fridge)) return toast('Die Datei ist kein gültiges Klara-Backup.');
-  const date = new Date(backup.exported).toLocaleDateString('de-DE');
-  if (!confirm(`Backup vom ${date} wiederherstellen?\n${backup.state.fridge.length} Lebensmittel im Vorrat, ${backup.state.stats?.length || 0} Einträge in der Bilanz.\n\nDie aktuellen Daten auf diesem Gerät werden ersetzt.`)) return;
+  const date = new Date(backup.exported).toLocaleDateString(LOCALE);
+  if (!confirm(tr(`Backup vom ${date} wiederherstellen?\n${backup.state.fridge.length} Lebensmittel im Vorrat, ${backup.state.stats?.length || 0} Einträge in der Bilanz.\n\nDie aktuellen Daten auf diesem Gerät werden ersetzt.`))) return;
   for (const [id, url] of Object.entries(backup.images || {})) {
     imgCache[id] = url;
     await imgStore('readwrite', store => store.put(url, id));

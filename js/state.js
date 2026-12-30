@@ -4,7 +4,7 @@
    2. Hilfsfunktionen
    ========================================================= */
 const $ = id => document.getElementById(id);
-const lc = s => String(s ?? '').toLowerCase().trim();
+const lc = s => deFood(String(s ?? '').toLowerCase().trim());
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Math.random().toString(36).slice(2, 10);
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -82,7 +82,7 @@ function toNumber(s) {
 }
 
 // "200 g Feta" oder "Feta 200 g" → { amount: "200 g", name: "Feta" }
-const UNIT_WORDS = 'gramm|gr?|kilo|kg|ml|cl|liter|l|stk\\.?|stück|x|pck\\.?|pkg\\.?|packung(?:en)?|dosen?|bund|bünde|becher|gläser|glas|flaschen?|esslöffel|teelöffel|el|tl|zehen?|scheiben?|tassen?|beutel|tüten?|netze?|tafeln?|köpfe|kopf|prisen?';
+const UNIT_WORDS = 'gramm|gr?|kilo|kg|ml|cl|liter|l|stk\\.?|stück|x|pck\\.?|pkg\\.?|packung(?:en)?|dosen?|bund|bünde|becher|gläser|glas|flaschen?|esslöffel|teelöffel|el|tl|zehen?|scheiben?|tassen?|beutel|tüten?|netze?|tafeln?|köpfe|kopf|prisen?|tbsp|tsp|cups?|cloves?|slices?|pinch|cans?|jars?|bunch|packs?|packets?|pieces?|pcs|bottles?|handful|litres?|grams?|ounces?|oz';
 const AMOUNT_FIRST = new RegExp(`^(${NUM}(?:\\s*[-–]\\s*${NUM})?)\\s*(${UNIT_WORDS})?\\s+(.+)$`, 'i');
 const AMOUNT_LAST = new RegExp(`^(\\D+?)[\\s,]+(${NUM})\\s*(${UNIT_WORDS})?$`, 'i');
 function parseAmount(text) {
@@ -123,7 +123,7 @@ function toGrams(qty, name) {
 }
 
 // Gramm zurück in die Einheit, in der das Lebensmittel im Vorrat steht
-const num = n => String(+n.toFixed(2)).replace('.', ',');
+const num = n => isEn ? String(+n.toFixed(2)) : String(+n.toFixed(2)).replace('.', ',');
 function formatQty(grams, like, name) {
   const unit = like?.unit || 'g';
   if (unit === 'g' || unit === 'ml') {
@@ -156,14 +156,14 @@ function addQty(a, b, name) {
    scaleAmount rechnet z. B. "150 g" für 2 → "300 g" für 4 Personen um. */
 const BASE_SERVINGS = 2;
 const servingsOf = r => r.servings || BASE_SERVINGS;
-const PLURAL = { Zehe: 'Zehen', Prise: 'Prisen', Dose: 'Dosen', Scheibe: 'Scheiben', Packung: 'Packungen', Tasse: 'Tassen', Flasche: 'Flaschen', Glas: 'Gläser', Stange: 'Stangen' };
+const PLURAL = { clove: 'cloves', pinch: 'pinches', can: 'cans', slice: 'slices', pack: 'packs', cup: 'cups', bottle: 'bottles', jar: 'jars', piece: 'pieces', bunch: 'bunches', Zehe: 'Zehen', Prise: 'Prisen', Dose: 'Dosen', Scheibe: 'Scheiben', Packung: 'Packungen', Tasse: 'Tassen', Flasche: 'Flaschen', Glas: 'Gläser', Stange: 'Stangen' };
 const SINGULAR = Object.fromEntries(Object.entries(PLURAL).map(([s, p]) => [p, s]));
 
 // Halbe gibt es bei Löffeln, Dosen usw. oder wenn das Rezept selbst mit ½ rechnet – 7½ Eier gibt es nicht
 function niceNumber(v, unit, halves) {
   if (/^(g|ml|gramm)$/i.test(unit)) return String(v >= 100 ? Math.round(v / 10) * 10 : v >= 10 ? Math.round(v / 5) * 5 : Math.max(1, Math.round(v)));
   if (/^(kg|l|liter|cl)$/i.test(unit)) return num(v);
-  if (!halves && !/^(el|tl|esslöffel|teelöffel|tassen?|dosen?|bund|packung(en)?|becher|glas|gläser|flaschen?)$/i.test(unit)) return String(Math.max(1, Math.round(v)));
+  if (!halves && !/^(el|tl|esslöffel|teelöffel|tassen?|dosen?|bund|packung(en)?|becher|glas|gläser|flaschen?|tbsp|tsp|cups?|cans?|jars?|bunch|packs?|bottles?)$/i.test(unit)) return String(Math.max(1, Math.round(v)));
   const r = Math.round(v * 2) / 2;                 // auf halbe Stücke runden
   if (r === 0) return '¼';
   const whole = Math.floor(r);
@@ -184,7 +184,7 @@ function scaleAmount(text, factor) {
 
 // Wert in Euro für eine Menge in Gramm
 const valueOf = (name, grams) => grams / 1000 * pricePerKg(name);
-const euro = v => v.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+const euro = v => v.toLocaleString(LOCALE, { style: 'currency', currency: 'EUR' });
 
 function shopCat(name) {
   const n = lc(name);

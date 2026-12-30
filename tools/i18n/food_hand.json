@@ -1,0 +1,881 @@
+{
+"karotten": {
+"en": "carrot",
+"pl": "carrots",
+"alt": []
+},
+"kartoffel": {
+"en": "potato",
+"pl": "potatoes",
+"alt": []
+},
+"kartoffeln": {
+"en": "potato",
+"pl": "potatoes",
+"alt": []
+},
+"kefir": {
+"en": "kefir",
+"pl": "",
+"alt": []
+},
+"ketchup": {
+"en": "ketchup",
+"pl": "",
+"alt": []
+},
+"kichererbsen": {
+"en": "chickpea",
+"pl": "chickpeas",
+"alt": [
+"garbanzo beans"
+]
+},
+"kirschen": {
+"en": "cherry",
+"pl": "cherries",
+"alt": []
+},
+"kiwi": {
+"en": "kiwi",
+"pl": "kiwis",
+"alt": [
+"kiwi fruit"
+]
+},
+"knoblauch": {
+"en": "garlic",
+"pl": "",
+"alt": []
+},
+"kohl": {
+"en": "cabbage",
+"pl": "",
+"alt": []
+},
+"kohlrabi": {
+"en": "kohlrabi",
+"pl": "",
+"alt": []
+},
+"kokosmilch": {
+"en": "coconut milk",
+"pl": "",
+"alt": []
+},
+"kokosnuss": {
+"en": "coconut",
+"pl": "coconuts",
+"alt": []
+},
+"kopfsalat": {
+"en": "lettuce",
+"pl": "",
+"alt": [
+"butterhead lettuce"
+]
+},
+"krabben": {
+"en": "crab",
+"pl": "crabs",
+"alt": [
+"prawns"
+]
+},
+"kreuzkümmel": {
+"en": "cumin",
+"pl": "",
+"alt": []
+},
+"kräuter": {
+"en": "herbs",
+"pl": "",
+"alt": []
+},
+"kurkuma": {
+"en": "turmeric",
+"pl": "",
+"alt": []
+},
+"käse": {
+"en": "cheese",
+"pl": "",
+"alt": []
+},
+"kümmel": {
+"en": "caraway",
+"pl": "",
+"alt": []
+},
+"kürbis": {
+"en": "pumpkin",
+"pl": "pumpkins",
+"alt": [
+"squash"
+]
+},
+"kürbiskerne": {
+"en": "pumpkin seeds",
+"pl": "",
+"alt": []
+},
+"lachs": {
+"en": "salmon",
+"pl": "",
+"alt": []
+},
+"lammfleisch": {
+"en": "lamb",
+"pl": "",
+"alt": []
+},
+"lauch": {
+"en": "leek",
+"pl": "leeks",
+"alt": []
+},
+"leber": {
+"en": "liver",
+"pl": "",
+"alt": []
+},
+"leberwurst": {
+"en": "liver sausage",
+"pl": "",
+"alt": [
+"liverwurst"
+]
+},
+"leinsamen": {
+"en": "flaxseed",
+"pl": "",
+"alt": [
+"linseed",
+"flax seeds"
+]
+},
+"limette": {
+"en": "lime",
+"pl": "limes",
+"alt": []
+},
+"limonade": {
+"en": "lemonade",
+"pl": "",
+"alt": [
+"soda"
+]
+},
+"linsen": {
+"en": "lentil",
+"pl": "lentils",
+"alt": []
+},
+"lorbeerblatt": {
+"en": "bay leaf",
+"pl": "bay leaves",
+"alt": []
+},
+"lupine": {
+"en": "lupin",
+"pl": "lupins",
+"alt": [
+"lupine"
+]
+},
+"mairübe": {
+"en": "turnip",
+"pl": "turnips",
+"alt": []
+},
+"mais": {
+"en": "corn",
+"pl": "",
+"alt": [
+"sweetcorn"
+]
+},
+"mandarine": {
+"en": "mandarin",
+"pl": "mandarins",
+"alt": []
+},
+"mandelmilch": {
+"en": "almond milk",
+"pl": "",
+"alt": []
+},
+"mandeln": {
+"en": "almond",
+"pl": "almonds",
+"alt": []
+},
+"mango": {
+"en": "mango",
+"pl": "mangoes",
+"alt": []
+},
+"mangold": {
+"en": "chard",
+"pl": "",
+"alt": [
+"swiss chard"
+]
+},
+"maniok": {
+"en": "cassava",
+"pl": "",
+"alt": []
+},
+"margarine": {
+"en": "margarine",
+"pl": "",
+"alt": []
+},
+"marmelade": {
+"en": "jam",
+"pl": "",
+"alt": [
+"jelly"
+]
+},
+"mayonnaise": {
+"en": "mayonnaise",
+"pl": "",
+"alt": [
+"mayo"
+]
+},
+"mehl": {
+"en": "flour",
+"pl": "",
+"alt": []
+},
+"melone": {
+"en": "melon",
+"pl": "melons",
+"alt": []
+},
+"milch": {
+"en": "milk",
+"pl": "",
+"alt": []
+},
+"mineralwasser": {
+"en": "mineral water",
+"pl": "",
+"alt": [
+"sparkling water"
+]
+},
+"mozzarella": {
+"en": "mozzarella",
+"pl": "",
+"alt": []
+},
+"muscheln": {
+"en": "mussel",
+"pl": "mussels",
+"alt": [
+"clams"
+]
+},
+"muskat": {
+"en": "nutmeg",
+"pl": "",
+"alt": []
+},
+"muskatnuss": {
+"en": "nutmeg",
+"pl": "",
+"alt": []
+},
+"möhre": {
+"en": "carrot",
+"pl": "carrots",
+"alt": []
+},
+"müsli": {
+"en": "muesli",
+"pl": "",
+"alt": [
+"granola"
+]
+},
+"nudeln": {
+"en": "pasta",
+"pl": "",
+"alt": [
+"noodles"
+]
+},
+"nusskuchen": {
+"en": "nut cake",
+"pl": "",
+"alt": []
+},
+"nutella": {
+"en": "nutella",
+"pl": "",
+"alt": []
+},
+"nüsse": {
+"en": "nut",
+"pl": "nuts",
+"alt": []
+},
+"obst": {
+"en": "fruit",
+"pl": "",
+"alt": []
+},
+"oliven": {
+"en": "olive",
+"pl": "olives",
+"alt": []
+},
+"olivenöl": {
+"en": "olive oil",
+"pl": "",
+"alt": []
+},
+"orangen": {
+"en": "orange",
+"pl": "oranges",
+"alt": []
+},
+"oregano": {
+"en": "oregano",
+"pl": "",
+"alt": []
+},
+"paprika": {
+"en": "bell pepper",
+"pl": "bell peppers",
+"alt": [
+"pepper"
+]
+},
+"paprikapulver": {
+"en": "paprika",
+"pl": "",
+"alt": [
+"paprika powder"
+]
+},
+"parmesan": {
+"en": "parmesan",
+"pl": "",
+"alt": []
+},
+"passierte tomaten": {
+"en": "passata",
+"pl": "",
+"alt": [
+"strained tomatoes"
+]
+},
+"pastinake": {
+"en": "parsnip",
+"pl": "parsnips",
+"alt": []
+},
+"pesto": {
+"en": "pesto",
+"pl": "",
+"alt": []
+},
+"petersilie": {
+"en": "parsley",
+"pl": "",
+"alt": []
+},
+"pfeffer": {
+"en": "black pepper",
+"pl": "",
+"alt": [
+"pepper"
+]
+},
+"pfirsich": {
+"en": "peach",
+"pl": "peaches",
+"alt": []
+},
+"pflaumen": {
+"en": "plum",
+"pl": "plums",
+"alt": []
+},
+"pilz": {
+"en": "mushroom",
+"pl": "mushrooms",
+"alt": []
+},
+"pilze": {
+"en": "mushroom",
+"pl": "mushrooms",
+"alt": []
+},
+"pistazien": {
+"en": "pistachio",
+"pl": "pistachios",
+"alt": []
+},
+"pizza": {
+"en": "pizza",
+"pl": "pizzas",
+"alt": []
+},
+"polenta": {
+"en": "polenta",
+"pl": "",
+"alt": []
+},
+"pommes": {
+"en": "fries",
+"pl": "",
+"alt": [
+"chips",
+"french fries"
+]
+},
+"pute": {
+"en": "turkey",
+"pl": "",
+"alt": []
+},
+"quark": {
+"en": "quark",
+"pl": "",
+"alt": [
+"curd cheese"
+]
+},
+"quinoa": {
+"en": "quinoa",
+"pl": "",
+"alt": []
+},
+"radieschen": {
+"en": "radish",
+"pl": "radishes",
+"alt": []
+},
+"rahm": {
+"en": "cream",
+"pl": "",
+"alt": []
+},
+"reis": {
+"en": "rice",
+"pl": "",
+"alt": []
+},
+"rhabarber": {
+"en": "rhubarb",
+"pl": "",
+"alt": []
+},
+"rind": {
+"en": "beef",
+"pl": "",
+"alt": []
+},
+"rindfleisch": {
+"en": "beef",
+"pl": "",
+"alt": []
+},
+"roggen": {
+"en": "rye",
+"pl": "",
+"alt": []
+},
+"rosenkohl": {
+"en": "brussels sprouts",
+"pl": "",
+"alt": [
+"brussels sprout"
+]
+},
+"rosinen": {
+"en": "raisin",
+"pl": "raisins",
+"alt": [
+"sultanas"
+]
+},
+"rosmarin": {
+"en": "rosemary",
+"pl": "",
+"alt": []
+},
+"rote bete": {
+"en": "beetroot",
+"pl": "",
+"alt": [
+"red beet",
+"beets"
+]
+},
+"rotkohl": {
+"en": "red cabbage",
+"pl": "",
+"alt": []
+},
+"rucola": {
+"en": "rocket",
+"pl": "",
+"alt": [
+"arugula"
+]
+},
+"saft": {
+"en": "juice",
+"pl": "",
+"alt": []
+},
+"sahne": {
+"en": "cream",
+"pl": "",
+"alt": [
+"whipping cream"
+]
+},
+"salami": {
+"en": "salami",
+"pl": "",
+"alt": []
+},
+"salat": {
+"en": "salad",
+"pl": "salads",
+"alt": [
+"lettuce"
+]
+},
+"salz": {
+"en": "salt",
+"pl": "",
+"alt": []
+},
+"sauerkraut": {
+"en": "sauerkraut",
+"pl": "",
+"alt": []
+},
+"schinken": {
+"en": "ham",
+"pl": "",
+"alt": []
+},
+"schmand": {
+"en": "sour cream",
+"pl": "",
+"alt": []
+},
+"schnittlauch": {
+"en": "chives",
+"pl": "",
+"alt": []
+},
+"schokolade": {
+"en": "chocolate",
+"pl": "",
+"alt": []
+},
+"schwein": {
+"en": "pork",
+"pl": "",
+"alt": []
+},
+"schweinefleisch": {
+"en": "pork",
+"pl": "",
+"alt": []
+},
+"seitan": {
+"en": "seitan",
+"pl": "",
+"alt": []
+},
+"sellerie": {
+"en": "celery",
+"pl": "",
+"alt": []
+},
+"semmel": {
+"en": "bread roll",
+"pl": "bread rolls",
+"alt": [
+"roll",
+"rolls"
+]
+},
+"senf": {
+"en": "mustard",
+"pl": "",
+"alt": []
+},
+"sesam": {
+"en": "sesame",
+"pl": "",
+"alt": [
+"sesame seeds"
+]
+},
+"skyr": {
+"en": "skyr",
+"pl": "",
+"alt": []
+},
+"soja": {
+"en": "soy",
+"pl": "",
+"alt": [
+"soya"
+]
+},
+"sojamilch": {
+"en": "soy milk",
+"pl": "",
+"alt": [
+"soya milk"
+]
+},
+"sojasauce": {
+"en": "soy sauce",
+"pl": "",
+"alt": []
+},
+"sonnenblumenkerne": {
+"en": "sunflower seeds",
+"pl": "",
+"alt": []
+},
+"spaghetti": {
+"en": "spaghetti",
+"pl": "",
+"alt": []
+},
+"spargel": {
+"en": "asparagus",
+"pl": "",
+"alt": []
+},
+"speck": {
+"en": "bacon",
+"pl": "",
+"alt": []
+},
+"spinat": {
+"en": "spinach",
+"pl": "",
+"alt": []
+},
+"spätzle": {
+"en": "spaetzle",
+"pl": "",
+"alt": []
+},
+"steak": {
+"en": "steak",
+"pl": "steaks",
+"alt": []
+},
+"süßkartoffeln": {
+"en": "sweet potato",
+"pl": "sweet potatoes",
+"alt": []
+},
+"tee": {
+"en": "tea",
+"pl": "",
+"alt": []
+},
+"tempeh": {
+"en": "tempeh",
+"pl": "",
+"alt": []
+},
+"thunfisch": {
+"en": "tuna",
+"pl": "",
+"alt": []
+},
+"thymian": {
+"en": "thyme",
+"pl": "",
+"alt": []
+},
+"tiefkühlpizza": {
+"en": "frozen pizza",
+"pl": "",
+"alt": []
+},
+"tintenfisch": {
+"en": "squid",
+"pl": "",
+"alt": [
+"calamari",
+"octopus"
+]
+},
+"toast": {
+"en": "toast",
+"pl": "",
+"alt": [
+"sliced bread"
+]
+},
+"tofu": {
+"en": "tofu",
+"pl": "",
+"alt": []
+},
+"tomate": {
+"en": "tomato",
+"pl": "tomatoes",
+"alt": []
+},
+"tomaten": {
+"en": "tomato",
+"pl": "tomatoes",
+"alt": []
+},
+"tomatenmark": {
+"en": "tomato paste",
+"pl": "",
+"alt": [
+"tomato puree"
+]
+},
+"tortilla": {
+"en": "tortilla",
+"pl": "tortillas",
+"alt": [
+"wrap",
+"wraps"
+]
+},
+"trauben": {
+"en": "grape",
+"pl": "grapes",
+"alt": []
+},
+"vanille": {
+"en": "vanilla",
+"pl": "",
+"alt": []
+},
+"vollmilch": {
+"en": "whole milk",
+"pl": "",
+"alt": [
+"full-fat milk"
+]
+},
+"walnüsse": {
+"en": "walnut",
+"pl": "walnuts",
+"alt": []
+},
+"wasser": {
+"en": "water",
+"pl": "",
+"alt": []
+},
+"wassermelone": {
+"en": "watermelon",
+"pl": "",
+"alt": []
+},
+"wein": {
+"en": "wine",
+"pl": "",
+"alt": []
+},
+"weizen": {
+"en": "wheat",
+"pl": "",
+"alt": []
+},
+"weißkohl": {
+"en": "white cabbage",
+"pl": "",
+"alt": []
+},
+"wildfleisch": {
+"en": "game meat",
+"pl": "",
+"alt": [
+"venison"
+]
+},
+"wurst": {
+"en": "sausage",
+"pl": "sausages",
+"alt": []
+},
+"würstchen": {
+"en": "sausage",
+"pl": "sausages",
+"alt": [
+"hot dog",
+"hot dogs"
+]
+},
+"zimt": {
+"en": "cinnamon",
+"pl": "",
+"alt": []
+},
+"zitrone": {
+"en": "lemon",
+"pl": "lemons",
+"alt": []
+},
+"zucchini": {
+"en": "zucchini",
+"pl": "",
+"alt": [
+"courgette",
+"courgettes"
+]
+},
+"zucker": {
+"en": "sugar",
+"pl": "",
+"alt": []
+},
+"zwetschgen": {
+"en": "plum",
+"pl": "plums",
+"alt": [
+"damson"
+]
+},
+"zwiebel": {
+"en": "onion",
+"pl": "onions",
+"alt": []
+},
+"zwiebeln": {
+"en": "onion",
+"pl": "onions",
+"alt": []
+},
+"äpfel": {
+"en": "apple",
+"pl": "apples",
+"alt": []
+},
+"öl": {
+"en": "oil",
+"pl": "",
+"alt": [
+"cooking oil"
+]
+}
+}

@@ -162,6 +162,7 @@ const sameEndpoint = (a, b) => a.model === b.model && a.via === b.via && !!a.ver
 
 // check = wirft einen Fehler, wenn die Antwort inhaltlich nicht passt → dann versucht es das nächste Modell
 async function askAI(parts, temperature = 0.7, check = x => x) {
+  if (isEn) parts = parts.map(p => p.text ? { ...p, text: aiLang(p.text) } : p);
   if (!ownKey() && !proxyUrl()) throw aiError('setup');
   if (navigator.onLine === false) throw aiError('offline');
   let eps = [];
@@ -467,7 +468,7 @@ async function requestImage(ep, prompt) {
 }
 
 async function makeImage(r) {
-  const prompt = `Appetizing, realistic food photography of the German dish "${r.title}" (${r.desc}).
+  const prompt = `Appetizing, realistic food photography of the ${isEn ? '' : 'German '}dish "${r.title}" (${r.desc}).
 Main ingredients: ${r.ing.map(i => i[0]).join(', ')}.
 Served on a simple plate, 45 degree angle, soft natural daylight, shallow depth of field, clean light background. No text, no people, no hands.`;
   for (const model of IMAGE_MODELS) {

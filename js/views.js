@@ -317,7 +317,7 @@ function viewHeute() {
   const f = state.focus;
   const hour = new Date().getHours();
   const greeting = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Guten Tag' : 'Guten Abend';
-  const date = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const date = new Date().toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
   const expiring = state.fridge.filter(i => daysLeft(i) <= 3).sort(byDays);
 
   const ranked = rank(pool());
@@ -446,7 +446,7 @@ function viewStats() {
   const quote = used.length + wasted.length ? Math.round(used.length / (used.length + wasted.length) * 100) : null;
   const kg = g => g >= 1000 ? `${num(g / 1000)} kg` : `${Math.round(g)} g`;
 
-  return section('Deine Bilanz', ui.statsAll ? 'Gesamter Zeitraum' : new Date().toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }), `
+  return section('Deine Bilanz', ui.statsAll ? 'Gesamter Zeitraum' : new Date().toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' }), `
     ${segHTML('stats-range', [[0, 'Dieser Monat'], [1, 'Insgesamt']], ui.statsAll ? 1 : 0).replace(/onclick="seg\(this\)"/g, 'onclick="ui.statsAll=!!+this.dataset.v;render()"')}
     ${list.length ? `
       <div class="stats mt">
@@ -457,7 +457,7 @@ function viewStats() {
       </div>
       ${rescued.length ? `<p class="group-label">Zuletzt gerettet</p>
         <div class="list">${rescued.slice(-4).reverse().map(s => `<div class="row"><span class="icon">${lookupShelf(s.name).icon}</span>
-          <div class="grow"><div class="t">${esc(s.name)}</div><div class="s">${fromISO(s.date).toLocaleDateString('de-DE')} · ${kg(s.grams)}</div></div>
+          <div class="grow"><div class="t">${esc(s.name)}</div><div class="s">${fromISO(s.date).toLocaleDateString(LOCALE)} · ${kg(s.grams)}</div></div>
           <span class="s">${euro(s.value)}</span></div>`).join('')}</div>` : ''}
       <p class="hint">Als gerettet zählen Lebensmittel, die höchstens 3 Tage vor dem Ablaufdatum verbraucht wurden. Alle Werte sind Schätzungen auf Basis von Durchschnittspreisen.</p>`
     : `<div class="card empty mt"><p class="t">Noch keine Daten${ui.statsAll ? '' : ' in diesem Monat'}.</p>
@@ -491,6 +491,10 @@ function viewProfil() {
     <p class="group-label">Darstellung</p>
     ${segHTML('pf-theme', [['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']], p.theme || 'auto').replace(/onclick="seg\(this\)"/g, 'onclick="seg(this);setTheme(this.dataset.v)"')}
     <p class="hint">„Automatisch“ folgt der Einstellung deines Geräts.</p>
+
+    <p class="group-label">Sprache</p>
+    ${segHTML('pf-lang', [['auto', 'Automatisch'], ['de', 'Deutsch'], ['en', 'English']], langPref()).replace(/onclick="seg\(this\)"/g, 'onclick="seg(this);setLangPref(this.dataset.v)"')}
+    <p class="hint">„Automatisch“ folgt der Sprache deines Geräts. Danach lädt Klara neu.</p>
 
     <p class="group-label">Standardportionen</p>
     ${segHTML('pf-servings', SERVING_OPTIONS, Math.min(6, p.servings)).replace(/onclick="seg\(this\)"/g, 'onclick="seg(this);setDefaultServings(+this.dataset.v)"')}
