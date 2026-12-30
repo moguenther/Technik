@@ -4,7 +4,7 @@
    6. Foto-Erkennung
    ========================================================= */
 let scan = [];          // erkannte Artikel: { name, amount, icon, days, on }
-let scanMode = 'vorrat'; // 'vorrat' oder 'einkauf'
+let scanMode = 'vorrat'; // 'vorrat', 'einkauf' (Foto vom Einkauf) oder 'bon' (Kassenbon)
 let scanError = '';
 
 function startScan(mode) { scanMode = mode; $('photo-input').click(); }
@@ -36,16 +36,28 @@ let scanImage = '';   // letztes Foto, für "Erneut versuchen"
 async function scanPhoto(dataUrl) {
   const run = ++scanRun;
   scan = []; scanError = ''; scanImage = dataUrl;
-  const isShop = scanMode === 'einkauf';
-  startProgress('scan', 35, ['Foto wird vorbereitet …', 'Lebensmittel werden gesucht …', 'Verpackungen werden gelesen …', 'Haltbarkeit wird geschätzt …', 'Fast fertig …']);
+  const isBon = scanMode === 'bon', isShop = scanMode !== 'vorrat';
+  startProgress('scan', 35, isBon
+    ? ['Kassenbon wird vorbereitet …', 'Zeilen werden gelesen …', 'Abkürzungen werden aufgelöst …', 'Haltbarkeit wird geschätzt …', 'Fast fertig …']
+    : ['Foto wird vorbereitet …', 'Lebensmittel werden gesucht …', 'Verpackungen werden gelesen …', 'Haltbarkeit wird geschätzt …', 'Fast fertig …']);
   openSheet(`
-    <div class="sh"><span>${isShop ? 'Einkauf scannen' : 'Vorrat scannen'}</span><button class="btn plain" onclick="closeSheet()">Abbrechen</button></div>
+    <div class="sh"><span>${isBon ? 'Kassenbon scannen' : isShop ? 'Einkauf scannen' : 'Vorrat scannen'}</span><button class="btn plain" onclick="closeSheet()">Abbrechen</button></div>
     <div class="sb">
-      <div class="thumb big"><img src="${dataUrl}" alt="Dein Foto" onerror="this.remove()"></div>
-      <div id="scanning">${progressBox('scan', 'Lebensmittel werden erkannt')}</div>
+      <div class="thumb big"><img src="${dataUrl}" alt="${isBon ? 'Dein Kassenbon' : 'Dein Foto'}" onerror="this.remove()"></div>
+      <div id="scanning">${progressBox('scan', isBon ? 'Kassenbon wird gelesen' : 'Lebensmittel werden erkannt')}</div>
       <div id="scan-body"></div>
     </div>`);
-  const prompt = `Du siehst ein Foto von Lebensmitteln – z. B. einen Einkauf auf dem Tisch, einen offenen Kühlschrank oder ein Vorratsregal.
+  const prompt = isBon ? `Du siehst das Foto eines Kassenbons aus einem Supermarkt.
+Lies alle Artikelzeilen und gib nur Lebensmittel und Getränke zurück.
+Löse Abkürzungen zu normalen deutschen Namen auf (z. B. "BIO VOLLM 1L" wird "Vollmilch", "GURKE SNACK" wird "Snackgurken").
+Ignoriere Pfand, Tüten, Rabatte, Summen, MwSt., Zahlungsangaben und alle Artikel, die keine Lebensmittel sind.
+Fasse gleiche Artikel zusammen und gib die Menge an, wenn sie auf dem Bon steht (z. B. 2 x oder Gewicht in kg), sonst eine übliche Packungsgröße.
+Antworte nur mit einem JSON-Array:
+[{"name":"Kurzer deutscher Name","amount":"Menge, z. B. 1 l oder 500 g oder 6 Stück","icon":"ein passendes Emoji","daysRemaining":6,"bestBefore":""}]
+daysRemaining = realistische Haltbarkeit ab heute in Tagen (1–365).
+bestBefore bleibt leer.
+Heute ist der ${todayISO()}.`
+  : `Du siehst ein Foto von Lebensmitteln – z. B. einen Einkauf auf dem Tisch, einen offenen Kühlschrank oder ein Vorratsregal.
 Erkenne jedes einzelne Lebensmittel, auch wenn es klein oder teilweise verdeckt ist.
 Lies Aufschriften auf Verpackungen, um Produkte genau zu benennen (z. B. "Haferdrink" statt "Packung").
 Nenne jedes Produkt nur einmal. Ignoriere alles, was kein Lebensmittel ist.
@@ -62,7 +74,7 @@ Heute ist der ${todayISO()}.`;
       return l;
     });
     if (run !== scanRun) return;                 // inzwischen abgebrochen oder neues Foto
-    if (!list.length) throw new Error('Auf dem Foto wurden keine Lebensmittel erkannt.');
+    if (!list.length) throw new Error(isBon ? 'Auf dem Kassenbon wurden keine Lebensmittel erkannt.' : 'Auf dem Foto wurden keine Lebensmittel erkannt.');
     list.forEach(x => {
       if (typeof x === 'string') x = { name: x };
       if (!x) return;
@@ -142,7 +154,7 @@ function confirmScan() {
   const chosen = scan.filter(x => x.on && x.name.trim());
   chosen.forEach(x => addFridgeItem(x.name, x.days, x.icon, x.amount, !!x.manual));
   let ticked = 0;
-  if (scanMode === 'einkauf') {
+  if (scanMode !== 'vorrat') {
     state.shopping.forEach(s => {
       if (!s.done && chosen.some(x => matches(s.name, x.name))) { s.done = true; ticked++; }
     });

@@ -374,6 +374,7 @@ function viewHeute() {
     ${f.shop === 'home' ? homeSec + shopSec : shopSec + homeSec}`;
 }
 
+const RECEIPT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>';
 const CAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
 
 function viewVorrat() {
@@ -420,8 +421,9 @@ function viewEinkauf() {
     <div class="chips mt-s">
       ${['Milch', 'Brot', 'Eier', 'Butter', 'Kaffee', 'Bananen'].map(n => `<button class="chip" onclick="addShopInput('${n}')">${n}</button>`).join('')}
     </div>
-    <button class="btn lg secondary block mt" onclick="startScan('einkauf')">${CAMERA} Einkauf scannen</button>
-    <p class="hint">Fotografiere deinen Einkauf: Erkannte Lebensmittel werden in den Vorrat übernommen und hier abgehakt.</p>
+    <button class="btn lg secondary block mt" onclick="startScan('einkauf')">${CAMERA} Einkauf fotografieren</button>
+    <button class="btn lg secondary block mt-s" onclick="startScan('bon')">${RECEIPT} Kassenbon scannen</button>
+    <p class="hint">Fotografiere deinen Einkauf oder scanne den Kassenbon: Erkannte Lebensmittel werden in den Vorrat übernommen und hier abgehakt.</p>
     ${list.length ? `
       <div class="progress"><i style="width:${(done / list.length) * 100}%"></i></div>
       ${order.map(c => `<p class="group-label">${c}</p><div class="list">${groups[c].map(i => `
