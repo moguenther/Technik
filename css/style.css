@@ -283,3 +283,7 @@ body.legal-page { padding-bottom: 0; }
 .menu-pop button { display: block; width: 100%; text-align: left; padding: 13px 14px; border-radius: 11px; font-size: 16px; color: var(--text); }
 .menu-pop button.on { background: var(--fill); font-weight: 600; color: var(--blue); }
 .menu-scrim { position: fixed; inset: 0; z-index: 30; }
+
+/* Rechtstexte: Deutsch und Englisch, je nach Sprache der App */
+html[lang="de"] .en, html:not([lang="en"]) .en { display: none; }
+html[lang="en"] .de { display: none; }
